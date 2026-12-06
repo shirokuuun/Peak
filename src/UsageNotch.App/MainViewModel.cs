@@ -28,6 +28,8 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     private readonly SettingsStore _store;
     private readonly ThresholdEvaluator _thresholds;
     private readonly SemaphoreSlim _refreshLock = new(1, 1);
+    private readonly SemaphoreSlim _settingsLock = new(1, 1);
+    private readonly bool _demo;
     private readonly CancellationTokenSource _shutdown = new();
     private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(15) };
     private readonly DispatcherTimer _fileDebounce = new() { Interval = TimeSpan.FromMilliseconds(600) };
@@ -54,9 +56,10 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     public int AttentionCount => _taskSnapshot.Tasks.Count(t => t.NeedsAttention);
     public string TaskStatus { get => _taskStatus; private set => Set(ref _taskStatus, value); }
     public string EmptyTaskText => Tasks.Count == 0 ? "No recent local chats found. Start a Codex chat, then refresh." : "";
-    public bool HasIslandActivity => _island.IsVisible;
-    public TaskActivitySummary IslandActivity => _island;
-    public string RecoveryHint => "Click to pin details. " + NotchPresence.ShortcutLabel(Settings.RecoveryShortcut) + " reveals Peak.";
+    public bool HasIslandActivity => !IsDaily && _island.IsVisible;
+    public TaskActivitySummary IslandActivity => IsDaily ? TaskActivitySummary.Empty : _island;
+    public string RecoveryHint => "Hover for details. Click the header to fade the notch until you move away for 2.5 seconds. " +
+        NotchPresence.ShortcutLabel(Settings.RecoveryShortcut) + " reveals the notch immediately.";
     private NotchLayout Layout => NotchLayout.Calculate(Settings, _expanded, HasIslandActivity);
     public double IslandHeaderHeight => Layout.HeaderHeight;
     public double IslandWidth => Layout.Width;
@@ -91,8 +94,17 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     public Brush CompactActivityBrush => AttentionCount > 0 ? Amber : _taskSnapshot.Tasks.Any(t => t.State == CodexTaskState.Working) ? Green : Muted;
     public string CompactTooltip => _taskSnapshot.Tasks.FirstOrDefault(t => t.NeedsAttention || t.State == CodexTaskState.Working ||
         t.State == CodexTaskState.RecentActivity && DateTimeOffset.UtcNow - t.ObservedAt < TimeSpan.FromMinutes(5)) is { } task
-        ? task.Title + " · " + task.Activity + (task.NeedsAttention ? " · open Tasks to review in Codex" : "") : "Peak · local subscription usage";
+        ? task.Title + " · " + task.Activity + (task.NeedsAttention ? " · open Tasks to review in Codex" : "") : "Subscription usage";
     public AppSettings Settings { get; private set; }
+    internal DailyViewModel Daily { get; }
+    public bool IsDaily => Settings.Mode == PeakMode.Daily;
+    public Visibility WorkVisibility => IsDaily ? Visibility.Collapsed : Visibility.Visible;
+    public Visibility DailyVisibility => IsDaily ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility WorkBadgeVisibility => IsDaily && Daily.UnreadWork > 0 ? Visibility.Visible : Visibility.Collapsed;
+    public string WorkBadgeText => Daily.UnreadWork > 99 ? "99+" : Daily.UnreadWork.ToString();
+    public string WorkBadgeLabel => $"{Daily.UnreadWork} unread Work updates. Open Work.";
+    public event EventHandler? ModeChanged;
+    public event EventHandler<string>? SettingsSaveFailed;
     public bool IsSuspended { get; set; }
     public bool IsRefreshing { get => _isRefreshing; private set => Set(ref _isRefreshing, value); }
     public double CriticalPercent { get => _criticalRemaining; private set => Set(ref _criticalRemaining, value); }
@@ -109,8 +121,8 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     public Brush ClaudeBrush => RemainingFor("claude") is { } value ? BrushFor(100 - value, Settings) : Muted;
     public Geometry CodexRing => Ring(CodexRemaining);
     public Geometry ClaudeRing => Ring(ClaudeRemaining);
-    public string CompactTitle => (_taskSnapshot.Tasks.Any(t => t.IsDemo) ? "Demo · " : "") +
-        (_island.Task?.Title ?? "Peak");
+    public string CompactTitle => _island.Task is { } task ? (task.IsDemo ? "Demo · " : "") + task.Title :
+        _taskSnapshot.Tasks.Any(t => t.IsDemo) ? "Demo" : "";
     public string CodexTooltip => "Codex · " + (Settings.CodexEnabled ? "5-hour · " + CodexRemainingText + " remaining" : "disabled");
     public string ClaudeTooltip => "Claude · " + (Settings.ClaudeEnabled ? "5-hour · " + ClaudeRemainingText + " remaining" : "disabled");
     public ICommand RefreshCommand { get; }
@@ -127,13 +139,20 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
 
     public MainViewModel(IReadOnlyList<IUsageProvider> services, SettingsStore store,
         AppSettings settings, IReadOnlyList<ProviderUsage> cached, IReadOnlyDictionary<string, AlertCheckpoint>? alerts = null,
-        ICodexTaskMonitor? taskMonitor = null)
+        ICodexTaskMonitor? taskMonitor = null, bool demo = false)
     {
         _services = services;
         _taskMonitor = taskMonitor;
+        _demo = demo;
         _store = store;
         _thresholds = new(alerts);
-        Settings = settings.Normalize();
+        Settings = (settings with { Mode = settings.Mode ?? PeakMode.Work }).Normalize();
+        Daily = new DailyViewModel(store, demo) { Notifications = Settings.DailyNotificationsEnabled };
+        Daily.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(DailyViewModel.UnreadWork)) return;
+            RaiseWorkBadge();
+        };
         RefreshCommand = new AsyncRelayCommand(RefreshAsync);
         SettingsCommand = new RelayCommand(() => SettingsRequested?.Invoke(this, EventArgs.Empty));
         ShowUsageCommand = new RelayCommand(() => SelectTasks(false));
@@ -149,14 +168,65 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
 
     public async Task StartAsync()
     {
+        RefreshDailyConfiguration();
+        RaiseWorkBadge();
+        Daily.Start();
         _clock.Start();
         await Task.WhenAll(RefreshAsync(), RefreshTasksAsync());
         _pollTask = RunRefreshLoopAsync();
         _taskPoll = RunTaskLoopAsync();
     }
 
+    internal Task LoadDailyAsync() => Daily.LoadAsync();
+
     public void SetExpanded(bool expanded)
-    { _expanded = expanded; RefreshIslandPresentation(); }
+    {
+        _expanded = expanded;
+        if (expanded && !IsDaily) Daily.AcknowledgeWork();
+        RefreshIslandPresentation();
+    }
+
+    public async Task<bool> SetModeAsync(PeakMode mode)
+    {
+        if (!await SavePresentationAsync(settings => settings with { Mode = mode })) return false;
+        if (!IsDaily && _expanded) Daily.AcknowledgeWork();
+        Raise(nameof(IsDaily)); Raise(nameof(WorkVisibility)); Raise(nameof(DailyVisibility)); RaiseWorkBadge();
+        RefreshDailyConfiguration();
+        RefreshIslandPresentation();
+        ModeChanged?.Invoke(this, EventArgs.Empty);
+        ContentChanged?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+
+    private async Task<bool> SavePresentationAsync(Func<AppSettings, AppSettings> change)
+    {
+        await _settingsLock.WaitAsync();
+        try
+        {
+            var settings = change(Settings).Normalize();
+            await _store.SaveAsync(settings);
+            Settings = settings;
+            return true;
+        }
+        catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException)
+        {
+            SettingsSaveFailed?.Invoke(this, "Peak couldn’t save this change. Check access to Peak’s local data folder and try again.");
+            return false;
+        }
+        finally { _settingsLock.Release(); }
+    }
+
+    private void RefreshDailyConfiguration()
+    {
+        Daily.Notifications = Settings.DailyNotificationsEnabled;
+        Daily.MonitorMedia = IsDaily && Settings.DailySections.Contains(DailySection.Music);
+        if (Daily.MonitorMedia) Daily.RefreshMedia();
+    }
+
+    private void RaiseWorkBadge()
+    {
+        Raise(nameof(WorkBadgeVisibility)); Raise(nameof(WorkBadgeText)); Raise(nameof(WorkBadgeLabel));
+    }
     private void UpdateClockInterval() => _clock.Interval = TimeSpan.FromSeconds(_expanded || HasIslandActivity ? 1 : 15);
     public void SelectTasks(bool selected)
     {
@@ -191,18 +261,30 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
             else _taskSnapshot = await _taskMonitor.ReadAsync(timeout.Token);
             TaskStatus = _taskSnapshot.Status;
             Tasks.Clear();
+            var now = DateTimeOffset.UtcNow;
+            var unread = IsDaily || !_expanded;
+            var updates = new List<WorkUpdate>();
             foreach (var task in _taskSnapshot.Tasks)
             {
                 Tasks.Add(new(task));
+                if (task.IsDemo && !_demo) continue;
                 if (task.NeedsAttention)
                 {
                     var newRequest = false;
                     foreach (var key in (task.AttentionKey ?? "preview").Split(','))
+                    {
                         newRequest |= _notifiedTaskRequests.Add(task.ThreadId + "|" + key);
+                        updates.Add(new($"request:{task.ThreadId}:{key}", true, now, unread));
+                    }
                     if (newRequest && Settings.TaskNotificationsEnabled)
                         TaskAttentionRaised?.Invoke(this, "Codex requested review · " + task.Title);
                 }
+                else if (now - task.ObservedAt <= TimeSpan.FromMinutes(5) &&
+                    (task.State == CodexTaskState.Interrupted || task.State == CodexTaskState.Idle &&
+                    task.Activity.StartsWith("Response finished", StringComparison.Ordinal)))
+                    updates.Add(new($"end:{task.ThreadId}:{task.State}:{task.ObservedAt.UtcTicks}", true, task.ObservedAt, unread));
             }
+            Daily.ObserveWork(updates.OrderBy(update => update.At));
             Raise(nameof(EmptyTaskText)); Raise(nameof(TasksTabText)); Raise(nameof(AttentionCount));
             Raise(nameof(FooterTasks)); Raise(nameof(TaskSwitchText));
             Raise(nameof(CompactActivityBrush)); Raise(nameof(CompactTooltip)); Raise(nameof(CompactTitle));
@@ -297,8 +379,20 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         foreach (var provider in usage) Providers.Add(new(provider, Settings));
         RefreshPresentation();
         var alerts = _thresholds.Evaluate(usage, Settings.WarningThreshold, Settings.CriticalThreshold, seed);
-        if (Settings.NotificationsEnabled) foreach (var alert in alerts) AlertRaised?.Invoke(this, alert);
-        if (Settings.ResetNotificationsEnabled) foreach (var alert in _thresholds.Resets) ResetRaised?.Invoke(this, alert);
+        var now = DateTimeOffset.UtcNow;
+        var unread = IsDaily || !_expanded;
+        if (Settings.NotificationsEnabled)
+            foreach (var alert in alerts)
+            {
+                Daily.ObserveWork([new($"usage:{alert.ProviderId}:{alert.WindowId}:{alert.Threshold}:{now.UtcTicks}", false, now, unread)]);
+                AlertRaised?.Invoke(this, alert);
+            }
+        if (Settings.ResetNotificationsEnabled)
+            foreach (var alert in _thresholds.Resets)
+            {
+                Daily.ObserveWork([new($"reset:{alert.ProviderId}:{alert.WindowLabel}:{now.UtcTicks}", false, now, unread)]);
+                ResetRaised?.Invoke(this, alert);
+            }
     }
 
     public void RefreshThemeIndicators() => Raise(nameof(CompactActivityBrush));
@@ -354,11 +448,17 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
 
     public async Task ApplySettingsAsync(AppSettings settings)
     {
-        settings = settings.Normalize();
-        if (settings.LaunchOnStartup != Settings.LaunchOnStartup)
-            settings = settings with { LaunchOnStartup = await new StartupService().SetEnabledAsync(settings.LaunchOnStartup) };
-        await _store.SaveAsync(settings);
-        Settings = settings;
+        await _settingsLock.WaitAsync();
+        try
+        {
+            settings = (settings with { Mode = Settings.Mode }).Normalize();
+            if (settings.LaunchOnStartup != Settings.LaunchOnStartup)
+                settings = settings with { LaunchOnStartup = await new StartupService().SetEnabledAsync(settings.LaunchOnStartup) };
+            await _store.SaveAsync(settings);
+            Settings = settings;
+        }
+        finally { _settingsLock.Release(); }
+        RefreshDailyConfiguration();
         Raise(nameof(RecoveryHint));
         _firstRead = true; // Changing notification thresholds must not generate a burst of alerts.
         UpdateUsage(_usage.Where(p => Enabled(p.ProviderId)).ToArray(), true);
@@ -411,6 +511,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         await _refreshLock.WaitAsync();
         foreach (var provider in _services) await provider.DisposeAsync();
         _refreshLock.Release();
+        await Daily.DisposeAsync();
         _shutdown.Dispose();
     }
 }

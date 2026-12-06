@@ -1,0 +1,73 @@
+<UserControl x:Class="UsageNotch.App.DailySectionPicker"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="{DynamicResource TextBrush}" FontSize="14">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="VisibleWhenTrue"/>
+        <Style x:Key="OrderButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Width" Value="28"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+        </Style>
+    </UserControl.Resources>
+    <StackPanel>
+        <Border Background="{DynamicResource PanelBrush}" CornerRadius="16" Padding="8,12" Margin="0,0,0,12">
+            <Grid>
+                <ItemsControl x:Name="Preview" HorizontalAlignment="Center" AutomationProperties.Name="Section order preview">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Width="62" Visibility="{Binding Enabled, Converter={StaticResource VisibleWhenTrue}}">
+                                <TextBlock Text="{Binding Glyph}" FontFamily="Segoe MDL2 Assets" FontSize="16" HorizontalAlignment="Center"/>
+                                <TextBlock Text="{Binding Section}" FontSize="13" Margin="0,4,0,0" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock x:Name="EmptyPreview" Text="No sections selected" Foreground="{DynamicResource MutedBrush}"
+                           Height="36" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
+        <ItemsControl x:Name="Rows">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1" Padding="0,7">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding DropTarget}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource PanelBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="24"/><ColumnDefinition Width="30"/><ColumnDefinition/>
+                                <ColumnDefinition Width="30"/><ColumnDefinition Width="30"/><ColumnDefinition Width="56"/>
+                            </Grid.ColumnDefinitions>
+                            <Thumb Cursor="SizeNS" DragDelta="OnDrag" DragCompleted="OnDrop" ToolTip="Drag to reorder" Focusable="False">
+                                <Thumb.Template><ControlTemplate TargetType="Thumb">
+                                    <Border Background="Transparent">
+                                        <TextBlock Text="&#xE700;" FontSize="12" FontFamily="Segoe MDL2 Assets"
+                                                   Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                                    </Border>
+                                </ControlTemplate></Thumb.Template>
+                            </Thumb>
+                            <TextBlock Grid.Column="1" Text="{Binding Glyph}" FontSize="16" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="2" Text="{Binding Section}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <Button Grid.Column="3" Style="{StaticResource OrderButton}" Content="&#xE70E;" IsEnabled="{Binding CanMoveUp}" Click="OnMoveUp"
+                                    ToolTip="Move up" AutomationProperties.Name="{Binding Section, StringFormat='Move {0} up'}"/>
+                            <Button Grid.Column="4" Style="{StaticResource OrderButton}" Content="&#xE70D;" IsEnabled="{Binding CanMoveDown}" Click="OnMoveDown"
+                                    ToolTip="Move down" AutomationProperties.Name="{Binding Section, StringFormat='Move {0} down'}"/>
+                            <CheckBox Grid.Column="5" HorizontalAlignment="Right" IsChecked="{Binding Enabled, Mode=TwoWay}"
+                                      AutomationProperties.Name="{Binding Section, StringFormat='Show {0}'}"/>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

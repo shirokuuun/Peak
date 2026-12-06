@@ -13,6 +13,22 @@ namespace UsageNotch.App;
 
 public partial class App : Application
 {
+    public static System.Windows.Media.FontFamily TextFont
+    {
+        get
+        {
+            var resources = new Uri("pack://application:,,,/Peak;component/");
+            const string families = "Myriad Pro, ./Assets/Fonts/#Inter";
+            var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            var folder = Path.Combine(desktop, "fonts");
+            if (desktop.Length == 0 || !File.Exists(Path.Combine(folder, "MYRIADPRO-REGULAR.OTF")))
+                return new(resources, families);
+
+            var location = new Uri(folder + Path.DirectorySeparatorChar).AbsoluteUri.Replace(",", ",,");
+            return new(resources, $"{location}#Myriad Pro, {families}");
+        }
+    }
+
     private Mutex? _singleInstance;
     private MainWindow? _window;
     private MainViewModel? _viewModel;
@@ -31,6 +47,7 @@ public partial class App : Application
     private bool _demoCycle;
     private bool _firstRun;
     private bool _resourcePreview;
+    private (string Action, Guid? Id)? _pendingNotification;
 
     // Isolated renderers need the real resources and dispatcher without starting
     // the tray, provider clients, single-instance recovery, or user preferences.
@@ -59,6 +76,7 @@ public partial class App : Application
             _inspect = e.Args.Contains("--inspect");
             _demoCycle = e.Args.Contains("--demo-cycle");
             _publishing = PublishingSetup.Load();
+            AttachSessionEvents();
             await StartSessionAsync();
             _maintenance.Tick += OnMaintenance;
             _maintenance.Start();
@@ -105,7 +123,8 @@ public partial class App : Application
         var inspect = _inspect || demo;
         var store = new SettingsStore(demo ? Path.Combine(new SettingsStore().DataDirectory, "Demo") : null);
         var settings = await store.LoadAsync();
-        _firstRun = !demo && settings.ProviderConsentVersion < 1;
+        _firstRun = !demo && settings.ProviderConsentVersion < 1 &&
+            (settings.CodexEnabled || settings.CodexTasksEnabled || settings.ClaudeEnabled);
         if (_firstRun)
         {
             var keep = MessageBox.Show("Peak can read account labels, limits, local chat names and lifecycle logs from the providers you enable. It saves sanitized observations locally. Peak is free to use and has no telemetry. No prompts or provider credentials are saved. Keep your existing provider choices? Choose No to disable monitoring and review Privacy in Settings first.",
@@ -115,7 +134,8 @@ public partial class App : Application
             await store.SaveAsync(settings);
         }
         if (inspect) settings = settings with { AutoHideFullscreen = false, FullscreenMode = "Visible" };
-        if (demo) settings = settings with { ClaudeEnabled = true, CodexEnabled = true, NotificationsEnabled = false,
+        if (demo) settings = settings with { Mode = _demoCycle || !File.Exists(store.SettingsPath) ? PeakMode.Work : settings.Mode,
+            ClaudeEnabled = true, CodexEnabled = true, NotificationsEnabled = false,
             ResetNotificationsEnabled = false, TaskNotificationsEnabled = false, CodexTasksEnabled = true,
             LaunchOnStartup = false, ClickThrough = false, ExpandOnHover = true, TopOffset = AppSettings.DefaultTopOffset };
         else new LocalDataCleanup().PruneObservations();
@@ -135,34 +155,66 @@ public partial class App : Application
         var codex = demo ? null : new CodexUsageProvider();
         _viewModel = new MainViewModel(demo ? [new DemoProvider("codex", 90, 45), new DemoProvider("claude", 32, 68)] :
             [codex!, new ClaudeSnapshotProvider()], store, settings, await store.LoadCacheAsync(), await store.LoadAlertsAsync(),
-            demo ? new DemoTaskMonitor(_demoCycle) : new CodexTaskMonitor(codex));
+            demo ? new DemoTaskMonitor(_demoCycle) : new CodexTaskMonitor(codex), demo);
+        await _viewModel.LoadDailyAsync();
         _window = new MainWindow(_viewModel) { ShowInTaskbar = inspect };
         MainWindow = _window;
         _showWait = ThreadPool.RegisterWaitForSingleObject(_showEvent!,
             (_, _) => Dispatcher.BeginInvoke(() => _window?.Recover()), null, Timeout.Infinite, false);
         _tray = new TrayService();
+        _tray.SetMode(_viewModel.IsDaily ? PeakMode.Daily : PeakMode.Work);
+        _tray.ModeRequested += async (_, mode) => { if (_window is not null) await _window.OpenModeAsync(mode, reveal: true); };
+        _viewModel.ModeChanged += (_, _) => _tray?.SetMode(_viewModel.IsDaily ? PeakMode.Daily : PeakMode.Work);
         _tray.ToggleRequested += (_, _) => _window?.ToggleVisibility();
         _tray.DetailsRequested += (_, _) => _window?.Recover();
         _tray.RefreshRequested += async (_, _) => { if (_viewModel is not null) await _viewModel.RefreshAsync(); };
         _tray.SettingsRequested += (_, _) => ShowSettings();
         _tray.ExitRequested += async (_, _) => await ExitAsync();
         _window.ExitRequested += async (_, _) => await ExitAsync();
+        _window.DailySettingsRequested += (_, _) => ShowSettings(openDaily: true);
         _viewModel.SettingsRequested += (_, _) => ShowSettings();
-        _viewModel.AlertRaised += (_, alert) => _notifications.Show($"{alert.ProviderId} · {alert.WindowLabel}: {alert.UsedPercent:0}% used ({Math.Max(0, 100 - alert.UsedPercent):0}% remaining).");
-        _viewModel.ResetRaised += (_, alert) => _notifications.Show($"{alert.ProviderId} · {alert.WindowLabel} reset confirmed.");
-        _viewModel.TaskAttentionRaised += (_, text) => _notifications.Show(text);
-        if (!_eventsAttached)
-        {
-            ToastNotificationManagerCompat.OnActivated += _ => Dispatcher.BeginInvoke(() => _window?.Recover());
-            SystemEvents.SessionSwitch += OnSessionSwitch;
-            SystemEvents.PowerModeChanged += OnPowerChanged;
-            SystemEvents.UserPreferenceChanged += OnPreferencesChanged;
-            _eventsAttached = true;
-        }
+        _viewModel.SettingsSaveFailed += (_, message) => MessageBox.Show(message, "Peak");
+        _viewModel.AlertRaised += (_, alert) => _notifications.Show($"{alert.ProviderId} · {alert.WindowLabel}: {alert.UsedPercent:0}% used ({Math.Max(0, 100 - alert.UsedPercent):0}% remaining).", "limits");
+        _viewModel.ResetRaised += (_, alert) => _notifications.Show($"{alert.ProviderId} · {alert.WindowLabel} reset confirmed.", "limits");
+        _viewModel.TaskAttentionRaised += (_, text) => _notifications.Show(text, "tasks");
+        _viewModel.Daily.TimerElapsed += (_, _) => _notifications.RingTimer();
+        _viewModel.Daily.AlertRaised += (_, alert) => _notifications.Show(alert.Message,
+            alert.Section == DailySection.Timer ? "timer" : "dates", alert.ReminderId);
         _window.Show();
         await _viewModel.StartAsync();
+        if (_pendingNotification is { } pending)
+        {
+            _pendingNotification = null;
+            await OpenNotificationAsync(pending.Action, pending.Id);
+        }
     }
-    private bool _eventsAttached;
+
+    private void AttachSessionEvents()
+    {
+        ToastNotificationManagerCompat.OnActivated += args =>
+        {
+            var arguments = ToastArguments.Parse(args.Argument);
+            var action = arguments.TryGetValue("action", out var target) ? target : "show";
+            Guid? id = arguments.TryGetValue("reminder", out var value) && Guid.TryParse(value, out var reminder) ? reminder : null;
+            Dispatcher.BeginInvoke(async () => await OpenNotificationAsync(action, id));
+        };
+        SystemEvents.SessionSwitch += OnSessionSwitch;
+        SystemEvents.PowerModeChanged += OnPowerChanged;
+        SystemEvents.UserPreferenceChanged += OnPreferencesChanged;
+    }
+
+    private async Task OpenNotificationAsync(string action, Guid? id)
+    {
+        if (_window is null) { _pendingNotification = (action, id); return; }
+        switch (action)
+        {
+            case "limits": await _window.OpenModeAsync(PeakMode.Work, reveal: true, tasks: false); break;
+            case "tasks": await _window.OpenModeAsync(PeakMode.Work, reveal: true, tasks: true); break;
+            case "timer": await _window.OpenModeAsync(PeakMode.Daily, reveal: true, section: DailySection.Timer); break;
+            case "dates": await _window.OpenModeAsync(PeakMode.Daily, reveal: true, section: DailySection.Dates, id: id); break;
+            default: _window.Recover(); break;
+        }
+    }
 
     private void OnMaintenance(object? sender, EventArgs e)
     {
@@ -174,13 +226,19 @@ public partial class App : Application
         finally { _maintenanceRunning = false; }
     }
 
-    private async void ShowSettings()
+    private async void ShowSettings(bool openDaily = false)
     {
         if (_viewModel is null || _window is null || _exiting) return;
-        if (_settings is not null) { _settings.Activate(); return; }
+        if (_settings is not null)
+        {
+            if (openDaily) _settings.OpenDailyPage();
+            _settings.Activate();
+            return;
+        }
         var dialog = new SettingsWindow(_viewModel.Settings, _isDemo, _viewModel, _window.RecoveryShortcutAvailable,
             _publishing, _firstRun) { Topmost = true };
         _settings = dialog; _firstRun = false;
+        if (openDaily) dialog.OpenDailyPage();
         dialog.PeekRequested += (_, _) => _window?.Recover();
         try
         {
@@ -210,7 +268,7 @@ public partial class App : Application
             {
                 _explicitDemo = dialog.DemoRequested;
                 await StopSessionAsync(); await StartSessionAsync();
-                if (_firstRun) _ = Dispatcher.BeginInvoke(ShowSettings);
+                if (_firstRun) _ = Dispatcher.BeginInvoke(() => ShowSettings());
             }
         }
         catch
@@ -228,15 +286,21 @@ public partial class App : Application
     private void OnSessionSwitch(object sender, SessionSwitchEventArgs e) => Dispatcher.BeginInvoke(async () =>
     {
         if (_viewModel is null) return;
-        if (e.Reason == SessionSwitchReason.SessionLock) _viewModel.IsSuspended = true;
-        if (e.Reason == SessionSwitchReason.SessionUnlock) { _viewModel.IsSuspended = false; await _viewModel.RefreshAsync(); }
+        if (e.Reason == SessionSwitchReason.SessionLock) _viewModel.Daily.Suspended = _viewModel.IsSuspended = true;
+        if (e.Reason == SessionSwitchReason.SessionUnlock) await ResumeSessionAsync(_viewModel);
     });
     private void OnPowerChanged(object sender, PowerModeChangedEventArgs e) => Dispatcher.BeginInvoke(async () =>
     {
         if (_viewModel is null) return;
-        if (e.Mode == PowerModes.Suspend) _viewModel.IsSuspended = true;
-        if (e.Mode == PowerModes.Resume) { _viewModel.IsSuspended = false; await _viewModel.RefreshAsync(); }
+        if (e.Mode == PowerModes.Suspend) _viewModel.Daily.Suspended = _viewModel.IsSuspended = true;
+        if (e.Mode == PowerModes.Resume) await ResumeSessionAsync(_viewModel);
     });
+    private static async Task ResumeSessionAsync(MainViewModel viewModel)
+    {
+        viewModel.Daily.Suspended = viewModel.IsSuspended = false;
+        viewModel.Daily.Tick(catchingUp: true);
+        await viewModel.RefreshAsync();
+    }
     private void OnPreferencesChanged(object sender, UserPreferenceChangedEventArgs e) =>
         Dispatcher.BeginInvoke(() => { if (_settings is not null) _settings.RefreshPreview(); else if (_viewModel is not null) ThemeService.Apply(_viewModel.Settings); });
 

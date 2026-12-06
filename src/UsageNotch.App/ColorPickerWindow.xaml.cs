@@ -90,7 +90,7 @@ public partial class ColorPickerWindow : Window
         var palette = NotchPalette.Create(SelectedColor);
         PreviewSurface.Background = ThemeService.Brush(palette.Surface); PreviewSurface.BorderBrush = ThemeService.Brush(palette.Border);
         PreviewCard.Background = ThemeService.Brush(palette.Card); PreviewTrack.Background = ThemeService.Brush(palette.Track);
-        PreviewFill.Background = PreviewTitle.Foreground = PreviewValue.Foreground = ThemeService.Brush(palette.Text);
+        PreviewFill.Background = PreviewValue.Foreground = ThemeService.Brush(palette.Text);
         PreviewSecondary.Foreground = ThemeService.Brush(palette.Muted);
         PreviewSuccess.Foreground = ThemeService.Brush(palette.Success); PreviewWarning.Foreground = ThemeService.Brush(palette.Warning);
         PreviewCritical.Foreground = ThemeService.Brush(palette.Critical);

@@ -1,5 +1,8 @@
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using UsageNotch.Windows;
@@ -11,11 +14,13 @@ public partial class MainWindow : Window
 {
     private readonly MainViewModel _viewModel;
     private readonly WindowPlatformService _platform = new();
+    private readonly NotchPointerState _pointerState = new();
+    private Rect _steppedAsideBounds;
     private readonly DispatcherTimer _collapse = new() { Interval = TimeSpan.FromMilliseconds(350) };
-    private readonly DispatcherTimer _hover = new() { Interval = TimeSpan.FromMilliseconds(200) };
-    private readonly DispatcherTimer _fullscreen = new() { Interval = TimeSpan.FromSeconds(2) };
+    private readonly DispatcherTimer _hover = new() { Interval = TimeSpan.FromMilliseconds(650) };
     private readonly DispatcherTimer _presence = new() { Interval = TimeSpan.FromMilliseconds(150) };
     private bool _expanded, _pinned, _manualHidden, _recovery, _foregroundFullscreen, _pointerWasOver;
+    private Rect? _coveredBounds;
     private DateTimeOffset _lastPointerAt = DateTimeOffset.MinValue;
     private double _targetOpacity = 1;
     private bool _presentationVisible = true;
@@ -24,39 +29,66 @@ public partial class MainWindow : Window
     public bool RecoveryShortcutAvailable => _platform.HotkeyAvailable;
     private double _targetHeight = 42;
     private double _targetWidth = 360;
+    private double _dailyBodyWidth;
+    private double _dailyViewportHeight;
+    private DailySection[] _arrangedSections = [];
+    private DailySection? _selectedSection;
+
+    private DailySection[] _navigationSections = [];
+    private int _dailyDialogs;
+    private bool _dailyInput;
+    private bool _stopping;
     public event EventHandler? ExitRequested;
+    public event EventHandler? DailySettingsRequested;
 
     public MainWindow(MainViewModel viewModel)
     {
         InitializeComponent();
         DataContext = _viewModel = viewModel;
+        DailyDashboard.Attach(viewModel);
+        UpdateDailyStorageStatus(viewModel.Daily.StorageError);
+        RefreshModeHeader();
         Surface.ShapeChanged += (_, _) => UpdateSurfaceBounds();
         ResizeIsland(false);
         ThemeService.Changed += OnThemeChanged;
-        _collapse.Tick += (_, _) => { _collapse.Stop(); if (!_pinned) SetExpanded(false); };
+        _collapse.Tick += (_, _) => { _collapse.Stop(); if (!KeepExpanded) SetExpanded(false); };
         _hover.Tick += (_, _) =>
         {
             _hover.Stop();
+            CheckForeground();
             var pointer = _platform.IsPointerOver();
-            var presentation = NotchPresence.Evaluate(_viewModel.Settings, _viewModel.IslandActivity, DateTimeOffset.UtcNow,
-                pointer, _foregroundFullscreen, _pinned, _manualHidden, WindowPlatformService.AltHeld);
-            if (pointer && presentation.Visible && !presentation.ClickThrough) SetExpanded(true);
+            var presentation = EvaluatePresentation(DateTimeOffset.UtcNow, pointer);
+            if (_viewModel.Settings.ExpandOnHover && pointer && presentation.Visible && !presentation.ClickThrough) SetExpanded(true);
         };
-        _fullscreen.Tick += (_, _) => CheckFullscreen();
         _presence.Tick += (_, _) => CheckPresentation();
         viewModel.SettingsChanged += (_, _) => ApplySettings();
         viewModel.ContentChanged += (_, _) => ResizeIsland();
+        viewModel.ModeChanged += (_, _) => RefreshModeHeader();
+        viewModel.Daily.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(DailyViewModel.StorageError)) UpdateDailyStorageStatus(viewModel.Daily.StorageError);
+            RefreshDailyHeader();
+        };
         SizeChanged += (_, _) => Reposition();
-        Closing += (_, e) => { e.Cancel = true; ExitRequested?.Invoke(this, EventArgs.Empty); };
+        Deactivated += (_, _) =>
+        {
+            _dailyInput = false;
+            if (!KeepExpanded && !_platform.IsPointerOver()) _collapse.Start();
+        };
+        Closing += (_, e) =>
+        {
+            if (_stopping) return;
+            e.Cancel = true;
+            ExitRequested?.Invoke(this, EventArgs.Empty);
+        };
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         _platform.Attach(this);
         _platform.HotkeyPressed += (_, _) => Recover();
-        _platform.DisplayChanged += (_, _) => Reposition();
+        _platform.DisplayChanged += (_, _) => { ResizeIsland(false); Reposition(); };
         ApplySettings();
-        _fullscreen.Start();
         _presence.Start();
     }
 
@@ -68,6 +100,7 @@ public partial class MainWindow : Window
 
     public void Recover()
     {
+        _pointerState.Reset();
         _manualHidden = false;
         _presentationVisible = true;
         _recovery = _pinned = true;
@@ -86,9 +119,10 @@ public partial class MainWindow : Window
         CaptureExclusionApplied = _platform.SetCaptureExclusion(_viewModel.Settings.HideFromCapture);
         // Tray recovery remains available even when another app owns Ctrl+Alt+U.
         _platform.SetClickThrough(_viewModel.Settings.ClickThrough);
+        RefreshDailyHeader();
         ResizeIsland();
         Reposition();
-        CheckFullscreen();
+        CheckPresentation();
     }
     private void Reposition() => _platform.PositionAtTopCenter(_viewModel.Settings.TopOffset,
         _viewModel.Settings.MonitorDeviceName, _viewModel.Settings.NotchStyle == "FixedNotch");
@@ -97,29 +131,39 @@ public partial class MainWindow : Window
         _viewModel.RefreshPresentation();
         _viewModel.RefreshThemeIndicators();
     }
-    private void CheckFullscreen()
+    private void CheckForeground()
     {
-        if (_viewModel.IsSuspended) return;
-        _foregroundFullscreen = _platform.IsForegroundFullscreenOnSelectedMonitor(_viewModel.Settings.MonitorDeviceName);
-        CheckPresentation();
+        // Retain the covered footprint while hidden so collapsing cannot immediately reveal it again.
+        var bounds = _coveredBounds ?? Surface.SurfaceBounds;
+        var foreground = _platform.ForegroundCoverage(_viewModel.Settings.MonitorDeviceName, bounds);
+        _foregroundFullscreen = foreground.Fullscreen;
+        _coveredBounds = foreground.Overlaps && !foreground.Fullscreen && !KeepExpanded ? bounds : null;
     }
     private void CheckPresentation()
     {
         if (!IsLoaded || _viewModel.IsSuspended) return;
+        CheckForeground();
         var now = DateTimeOffset.UtcNow;
         var pointer = _platform.IsPointerOver();
+        if (_pointerState.IsSteppedAside)
+        {
+            // Keep sensing the entire dismissed panel, even after its shape collapses.
+            var nearby = _steppedAsideBounds;
+            nearby.Union(Surface.SurfaceBounds);
+            nearby.Inflate(12, 12);
+            _pointerState.Update(_platform.IsPointerOver(nearby), now);
+        }
         if (pointer) _lastPointerAt = now;
         var settings = _viewModel.Settings;
-        var altPeek = WindowPlatformService.AltHeld;
-        var presentation = NotchPresence.Evaluate(settings, _viewModel.IslandActivity, now, pointer, _foregroundFullscreen,
-            _pinned, _manualHidden, altPeek);
+        var presentation = EvaluatePresentation(now, pointer);
         // Keep hover details long enough to move out cleanly; fading itself never waits for this grace period.
-        if (!presentation.Visible && settings.PresenceMode == "Hover" && _expanded && !_manualHidden &&
+        if (!presentation.Visible && _expanded && !_manualHidden && _coveredBounds is null &&
             (!_foregroundFullscreen || settings.EffectiveFullscreenMode == "Visible") && now - _lastPointerAt < TimeSpan.FromMilliseconds(350))
             presentation = presentation with { Visible = true };
         _presentationVisible = presentation.Visible;
         if (!presentation.Visible)
         {
+            _hover.Stop();
             if (_expanded && !_pinned) SetExpanded(false);
         }
         else if (!IsVisible)
@@ -141,24 +185,26 @@ public partial class MainWindow : Window
         }
         else if (!presentation.Visible && Opacity < .001 && IsVisible) Hide();
         if (pointer && presentation.Visible && !presentation.ClickThrough && settings.ExpandOnHover &&
-            (!_pointerWasOver || altPeek) && !_expanded && !_pinned && !_hover.IsEnabled) _hover.Start();
-        if (!pointer && _pointerWasOver) { _hover.Stop(); if (!_pinned) _collapse.Start(); }
-        _pointerWasOver = pointer;
+            !_pointerWasOver && !_expanded && !_pinned && !_hover.IsEnabled) _hover.Start();
+        if (pointer && !presentation.ClickThrough) _collapse.Stop();
+        if (!pointer && _pointerWasOver) { _hover.Stop(); if (!KeepExpanded) _collapse.Start(); }
+        _pointerWasOver = pointer && presentation.Visible && !presentation.ClickThrough;
     }
     private void OnMouseEnter(object sender, MouseEventArgs e)
     {
         _collapse.Stop();
-        var presentation = NotchPresence.Evaluate(_viewModel.Settings, _viewModel.IslandActivity, DateTimeOffset.UtcNow,
-            true, _foregroundFullscreen, _pinned, _manualHidden, WindowPlatformService.AltHeld);
-        if (_viewModel.Settings.ExpandOnHover && presentation.Visible && !presentation.ClickThrough) _hover.Start();
+        var presentation = EvaluatePresentation(DateTimeOffset.UtcNow, true);
+        if (!_expanded && _viewModel.Settings.ExpandOnHover && presentation.Visible && !presentation.ClickThrough) _hover.Start();
     }
     private void OnMouseLeave(object sender, MouseEventArgs e)
-    { _hover.Stop(); if (!_pinned) _collapse.Start(); }
+    { _hover.Stop(); if (!KeepExpanded) _collapse.Start(); }
     private void OnHeaderClick(object sender, MouseButtonEventArgs e)
     {
-        _pinned = !_pinned;
-        SetExpanded(_pinned);
-        if (_pinned) Activate();
+        _steppedAsideBounds = Surface.SurfaceBounds;
+        _pointerState.StepAside();
+        _pinned = _recovery = false;
+        SetExpanded(false);
+        CheckPresentation();
         e.Handled = true;
     }
     private void OnCollapse(object sender, RoutedEventArgs e) { _pinned = false; SetExpanded(false); }
@@ -170,7 +216,9 @@ public partial class MainWindow : Window
         _hover.Stop(); _collapse.Stop();
         if (_expanded == expanded) return;
         _expanded = expanded;
+        if (!expanded) _dailyInput = false;
         _viewModel.SetExpanded(expanded);
+        RefreshModeHeader();
         var transition = ++_detailsTransition;
         ExpandedContent.IsHitTestVisible = false;
         if (expanded) { ExpandedContent.Visibility = Visibility.Visible; UsageScroll.ScrollToTop(); }
@@ -206,10 +254,36 @@ public partial class MainWindow : Window
 
     private void ResizeIsland(bool animate = true)
     {
-        var width = _viewModel.IslandWidth;
-        var fullHeight = Math.Min(560, ExpandedHeight() + _viewModel.IslandHeaderHeight - 42);
+        var settings = _viewModel.Settings;
+        var attached = settings.NotchStyle == "FixedNotch";
+        var viewport = _platform.AvailableSize(settings.MonitorDeviceName, attached, settings.TopOffset);
+        var available = Math.Clamp(viewport.Width, 1, NotchSurface.ContentWidth);
+        var enabled = settings.DailySections;
+        if (_selectedSection is null || !enabled.Contains(_selectedSection.Value))
+            _selectedSection = enabled.Length > 0 ? enabled[0] : null;
+        UpdateSectionButtons(enabled);
+        DailySection[] visible = _selectedSection is { } selected ? [selected] : [];
+        const double cardHeight = 218;
+        var needed = DailyLayout.HeaderHeight + 2 * DailyLayout.Inset + cardHeight;
+        var dailyLayout = new DailyLayout(available, 1, cardHeight, Math.Min(viewport.Height, needed), needed > viewport.Height);
+        Width = available;
+        Height = Math.Min(viewport.Height, Math.Max(NotchSurface.HostHeight, dailyLayout.Height));
+        var width = _viewModel.IsDaily ? (_expanded ? dailyLayout.Width : Math.Min(360, available)) :
+            Math.Min(_viewModel.IslandWidth, available);
+        var fullHeight = _viewModel.IsDaily ? dailyLayout.Height :
+            Math.Min(Height, ExpandedHeight() + _viewModel.IslandHeaderHeight - 42);
+        SurfaceLayout.Width = _viewModel.IsDaily ? dailyLayout.Width : Math.Min(NotchSurface.ContentWidth, available);
         SurfaceLayout.Height = fullHeight;
-        Surface.AttachedToTop = _viewModel.Settings.NotchStyle == "FixedNotch";
+        if (dailyLayout.Width != _dailyBodyWidth || dailyLayout.Height != _dailyViewportHeight ||
+            !_arrangedSections.SequenceEqual(visible))
+        {
+            DailyDashboard.SetMusicFocus(_selectedSection == DailySection.Music, dailyLayout.Width);
+            DailyDashboard.ArrangeSections(visible, dailyLayout);
+            _dailyBodyWidth = dailyLayout.Width;
+            _dailyViewportHeight = dailyLayout.Height;
+            _arrangedSections = visible;
+        }
+        Surface.AttachedToTop = attached;
         var height = _expanded ? fullHeight : _viewModel.IslandHeaderHeight;
         var duration = SystemParameters.ClientAreaAnimation && animate ? 360 : 0;
         if (Math.Abs(_targetWidth - width) >= 1)
@@ -227,11 +301,152 @@ public partial class MainWindow : Window
 
     private void UpdateSurfaceBounds()
     {
-        if (CompactHeader is null || ActivityHeader is null) return;
-        CompactHeader.Width = Math.Max(0, Surface.SurfaceWidth - 36);
+        if (CompactHeader is null || ActivityHeader is null || DailyHeader is null || ModeHeader is null) return;
+        CompactHeader.Width = DailyHeader.Width = ModeHeader.Width = Math.Max(0, Surface.SurfaceWidth - 36);
         ActivityHeader.Width = Math.Max(0, Surface.SurfaceWidth - 48);
         _platform.SetInteractionBounds(Surface.SurfaceBounds, Surface.Clip);
     }
+
+    private bool KeepExpanded => _pinned || _dailyDialogs > 0 ||
+        (_viewModel.IsDaily && _dailyInput && DailyDashboard.EditingText);
+
+    private NotchPresentation EvaluatePresentation(DateTimeOffset now, bool pointer) => NotchPresence.Evaluate(
+        _viewModel.Settings, _viewModel.IslandActivity, now, pointer, _foregroundFullscreen,
+        KeepExpanded, _manualHidden, _pointerState.IsSteppedAside,
+        _viewModel.IsDaily && DailyDashboard.HasActivity, _viewModel.IsDaily && _viewModel.Daily.UnreadWork > 0,
+        covered: _coveredBounds.HasValue);
+
+    private void RefreshModeHeader()
+    {
+        ModeHeader.Visibility = _expanded ? Visibility.Visible : Visibility.Collapsed;
+        CompactHeader.Visibility = !_expanded && !_viewModel.IsDaily ? Visibility.Visible : Visibility.Collapsed;
+        DailyHeader.Visibility = !_expanded && _viewModel.IsDaily ? Visibility.Visible : Visibility.Collapsed;
+        RefreshDailyHeader();
+    }
+
+    private void RefreshDailyHeader()
+    {
+        DailySummary.Text = _expanded ? "" : DailyDashboard.CompactSummary;
+        var playing = !_expanded && _viewModel.IsDaily && _viewModel.Settings.DailySections.Contains(DailySection.Music) &&
+                      _viewModel.Daily.Track?.Playing == true;
+        CompactCover.Visibility = PlaybackBars.Visibility = playing ? Visibility.Visible : Visibility.Collapsed;
+        var artwork = playing ? _viewModel.Daily.Track?.Artwork : null;
+        if (!ReferenceEquals((CompactArtwork.Background as ImageBrush)?.ImageSource, artwork))
+            CompactArtwork.Background = artwork is null ? null : new ImageBrush(artwork) { Stretch = Stretch.UniformToFill };
+        CompactCoverFallback.Visibility = artwork is null ? Visibility.Visible : Visibility.Collapsed;
+        AutomationProperties.SetName(CompactCover, _viewModel.Daily.Track?.Title ?? "");
+        DailyIdleIcon.Text = _selectedSection is { } section ? DailySectionPicker.SectionGlyph(section) : "\uE9E9";
+        DailyIdleIcon.Visibility = !_expanded && !playing && DailySummary.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void OnPlaybackBarsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        var bars = (StackPanel)sender;
+        for (var i = 0; i < bars.Children.Count; i++)
+        {
+            var bar = bars.Children[i];
+            if (bar.RenderTransform is not ScaleTransform scale)
+                bar.RenderTransform = scale = new ScaleTransform();
+            var pulse = bars.IsVisible && SystemParameters.ClientAreaAnimation
+                ? new DoubleAnimation(.38, 1, TimeSpan.FromMilliseconds(240 + 65 * i))
+                    { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever }
+                : null;
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, pulse);
+        }
+    }
+
+    private void UpdateDailyStorageStatus(string message) => DailyStorageStatus.ToolTip = DailyStorageStatus.Text = message;
+
+    private async void OnWorkMode(object sender, RoutedEventArgs e) => await OpenModeAsync(PeakMode.Work, reveal: false, tasks: false);
+
+    private void OnSectionNavWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (SectionNav.ScrollableWidth <= 0) return;
+        SectionNav.ScrollToHorizontalOffset(SectionNav.HorizontalOffset - Math.Sign(e.Delta) * 45);
+        e.Handled = true;
+    }
+
+    private void UpdateSectionButtons(DailySection[] enabled)
+    {
+        if (!_navigationSections.SequenceEqual(enabled))
+        {
+            SectionButtons.Children.Clear();
+            foreach (var section in enabled)
+            {
+                var button = new Button { Content = DailySectionPicker.SectionGlyph(section), Tag = section,
+                    ToolTip = section.ToString(), Style = (Style)FindResource("SectionButton") };
+                AutomationProperties.SetName(button, section.ToString());
+                button.Click += OnDailySection;
+                SectionButtons.Children.Add(button);
+            }
+            _navigationSections = enabled;
+        }
+        foreach (Button button in SectionButtons.Children)
+            MarkSection(button, _viewModel.IsDaily && (DailySection)button.Tag == _selectedSection);
+        MarkSection(WorkModeButton, !_viewModel.IsDaily);
+        RefreshDailyHeader();
+    }
+
+    private static void MarkSection(Button button, bool selected)
+    {
+        button.SetResourceReference(Control.BackgroundProperty, selected ? "TrackBrush" : "SurfaceBrush");
+        button.SetResourceReference(Control.ForegroundProperty, selected ? "TextBrush" : "MutedBrush");
+        AutomationProperties.SetHelpText(button, selected ? "Current section" : "Open section");
+    }
+
+    private async void OnDailySection(object sender, RoutedEventArgs e)
+    {
+        var button = (Button)sender;
+        var section = (DailySection)button.Tag;
+        await OpenModeAsync(PeakMode.Daily, reveal: false);
+        if (!_viewModel.IsDaily) return;
+        _selectedSection = section;
+        ResizeIsland();
+        button.BringIntoView();
+        if (section == DailySection.Music && _viewModel.Daily.Track is { Playing: false, CanToggle: true })
+            await _viewModel.Daily.ControlMediaAsync(PlaybackAction.Play);
+    }
+    private async void OnWorkBadge(object sender, RoutedEventArgs e) =>
+        await OpenModeAsync(PeakMode.Work, reveal: true, tasks: _viewModel.Daily.LatestWorkIsTask || _viewModel.AttentionCount > 0);
+
+    private readonly SemaphoreSlim _modeChange = new(1, 1);
+
+    internal async Task OpenModeAsync(PeakMode mode, bool reveal, bool? tasks = null, DailySection? section = null, Guid? id = null)
+    {
+        await _modeChange.WaitAsync();
+        try
+        {
+            if (_stopping || (_viewModel.Settings.Mode != mode && !await _viewModel.SetModeAsync(mode))) return;
+            if (tasks.HasValue) _viewModel.SelectTasks(tasks.Value);
+            if (reveal) Recover();
+        }
+        finally { _modeChange.Release(); }
+        if (section is { } dailySection)
+        {
+            if (_viewModel.Settings.DailySections.Contains(dailySection)) _selectedSection = dailySection;
+            ResizeIsland();
+            await Dispatcher.InvokeAsync(() => DailyDashboard.Reveal(dailySection, id), System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+    }
+
+    internal void ActivateForDailyInput()
+    {
+        _dailyInput = true;
+        Activate();
+    }
+
+    internal void ShowDailyDialog(Window dialog)
+    {
+        _dailyDialogs++;
+        try { dialog.ShowDialog(); }
+        finally
+        {
+            _dailyDialogs--;
+            if (!KeepExpanded && !_platform.IsPointerOver()) _collapse.Start();
+        }
+    }
+
+    private void OnCustomizeDaily(object sender, RoutedEventArgs e) => DailySettingsRequested?.Invoke(this, EventArgs.Empty);
 
     private void AnimateSurface(DependencyProperty property, double target, int milliseconds)
     {
@@ -247,5 +462,10 @@ public partial class MainWindow : Window
     }
 
     public void Stop()
-    { ThemeService.Changed -= OnThemeChanged; _hover.Stop(); _collapse.Stop(); _fullscreen.Stop(); _presence.Stop(); _platform.Dispose(); }
+    {
+        _stopping = true;
+        ThemeService.Changed -= OnThemeChanged;
+        _hover.Stop(); _collapse.Stop(); _presence.Stop();
+        _platform.Dispose();
+    }
 }

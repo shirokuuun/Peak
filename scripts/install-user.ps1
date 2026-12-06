@@ -1,8 +1,10 @@
-param([string]$Destination = (Join-Path $env:LOCALAPPDATA 'Programs\Peak'))
+param(
+    [string]$Destination = (Join-Path $env:LOCALAPPDATA 'Programs\Peak'),
+    [string]$Published = (Join-Path $PSScriptRoot '../dist/Peak-1.0.7')
+)
 $ErrorActionPreference = 'Stop'
-$notchRoot = Split-Path -Parent $PSScriptRoot
-$notchSource = Join-Path $notchRoot 'dist\Peak'
-if (-not (Test-Path -LiteralPath (Join-Path $notchSource 'Peak.exe'))) { throw 'Run scripts/publish.ps1 first.' }
+$notchSource = $Published
+if (-not (Test-Path -LiteralPath (Join-Path $notchSource 'Peak.exe'))) { throw 'Publish Peak first, then pass its output folder with -Published.' }
 if ((Get-Process -Name Peak,UsageNotch -ErrorAction SilentlyContinue)) { throw 'Exit Peak from its tray menu before installing.' }
 New-Item -ItemType Directory -Path $Destination -Force | Out-Null
 Copy-Item -Path (Join-Path $notchSource '*') -Destination $Destination -Recurse -Force

@@ -1,2 +1,2 @@
 @echo off
-start "" "%~dp0dist\Peak\Peak.exe"
+start "" "%~dp0dist\Peak-1.0.7\Peak.exe"

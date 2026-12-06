@@ -11,6 +11,7 @@ namespace UsageNotch.App;
 public partial class SettingsWindow : Window
 {
     private readonly AppSettings _original;
+    private readonly DailySectionPicker _dailyPicker;
     private string _customColor;
     private bool _initializing = true;
     private readonly bool _demo;
@@ -32,12 +33,15 @@ public partial class SettingsWindow : Window
         _demo = demo;
         _customColor = _original.CustomColor;
         InitializeComponent();
+        DailyPickerHost.Content = _dailyPicker = new DailySectionPicker(_original.DailySections);
+        DailyNotifications.IsChecked = _original.DailyNotificationsEnabled;
         StoreInstallNotes.Visibility = PeakDataPaths.IsStoreBuild ? Visibility.Visible : Visibility.Collapsed;
         DataContext = liveViewModel;
         _publishing = publishing ?? new();
         _sections.Add("Presence", (PresencePage, "Presence", "Choose when Peak stays in view, and when it needs your attention."));
-        _sections.Add("OutOfWay", (OutOfWayPage, "Out of the way", "Keep your screen within reach. Peak can step aside under the pointer."));
+        _sections.Add("OutOfWay", (OutOfWayPage, "Out of the way", "Hover to open Peak. Click its header when you need the space underneath."));
         _sections.Add("Appearance", (AppearancePage, "Appearance", "Make the notch yours. Its text and status colors adapt to your choice."));
+        _sections.Add("Daily", (DailyPage, "Daily", "Choose what appears in Daily mode and which reminders you receive."));
         _sections.Add("Providers", (ProvidersPage, "Providers", "Connect your usage and task activity to Peak."));
         _sections.Add("Alerts", (AlertsPage, "Alerts", "Choose which updates deserve a notification."));
         _sections.Add("Shortcuts", (ShortcutsPage, "Shortcuts", "Bring Peak back whenever you need it."));
@@ -66,8 +70,6 @@ public partial class SettingsWindow : Window
         WarningThreshold.Text = settings.WarningThreshold.ToString(); CriticalThreshold.Text = settings.CriticalThreshold.ToString();
         NotificationsEnabled.IsChecked = settings.NotificationsEnabled; ResetNotificationsEnabled.IsChecked = settings.ResetNotificationsEnabled;
         LaunchOnStartup.IsChecked = settings.LaunchOnStartup; ExpandOnHover.IsChecked = settings.ExpandOnHover;
-        ClickThrough.IsChecked = settings.ClickThrough;
-        FadeUnderPointer.IsChecked = settings.FadeUnderPointer;
         PointerOpacity.Value = settings.PointerOpacityPercent;
         HideFromCapture.IsChecked = settings.HideFromCapture;
         AttentionDuration.Value = settings.AttentionDurationSeconds;
@@ -114,6 +116,7 @@ public partial class SettingsWindow : Window
     {
         if (!_initializing && sender is RadioButton navigation) ShowSection(navigation.Tag?.ToString() ?? "Presence");
     }
+    internal void OpenDailyPage() => NavDaily.IsChecked = true;
     private void ShowSection(string name)
     {
         if (!_sections.TryGetValue(name, out var selected)) return;
@@ -137,8 +140,6 @@ public partial class SettingsWindow : Window
             "Remind" => "Show for the time below, then return for 8 seconds each minute while the request is still reported.",
             _ => "Keep reported requests visible until the task updates. Reports expire after five minutes without an update."
         };
-        PointerOpacity.IsEnabled = FadeUnderPointer.IsChecked == true;
-        FadeChoices.IsEnabled = FadeUnderPointer.IsChecked == true;
         var fixedNotch = Choice(NotchStyleChoices, "DynamicIsland") == "FixedNotch";
         TopOffset.IsEnabled = !fixedNotch;
         TopOffsetHint.Text = fixedNotch ? "Fixed Notch sits flush with the top edge. Your saved gap returns when you choose Dynamic Island." :
@@ -156,8 +157,10 @@ public partial class SettingsWindow : Window
     {
         MiniNotch.Background = (System.Windows.Media.Brush)Application.Current.Resources["SurfaceBrush"];
         MiniNotch.AttachedToTop = Choice(NotchStyleChoices, "DynamicIsland") == "FixedNotch";
+        MiniPreviewButton.VerticalAlignment = MiniNotch.AttachedToTop ? VerticalAlignment.Top : VerticalAlignment.Center;
+        MiniPreviewButton.Margin = MiniNotch.AttachedToTop ? new Thickness(0, -13, 0, 0) : new Thickness(0);
         var text = (System.Windows.Media.Brush)Application.Current.Resources["TextBrush"];
-        MiniTitle.Foreground = MiniCodex.Foreground = MiniClaude.Foreground = text;
+        MiniCodex.Foreground = MiniClaude.Foreground = text;
     }
     private void UpdateColorDescription()
     {
@@ -286,13 +289,13 @@ public partial class SettingsWindow : Window
             NotificationsEnabled = NotificationsEnabled.IsChecked == true,
             ResetNotificationsEnabled = ResetNotificationsEnabled.IsChecked == true,
             LaunchOnStartup = LaunchOnStartup.IsChecked == true, ExpandOnHover = ExpandOnHover.IsChecked == true,
-            ClickThrough = ClickThrough.IsChecked == true,
             PresenceMode = Choice(PresenceChoices, "Always"),
+            DailySections = _dailyPicker.VisibleSections,
+            DailyNotificationsEnabled = DailyNotifications.IsChecked == true,
             NotchStyle = Choice(NotchStyleChoices, "DynamicIsland"),
             FullscreenMode = Choice(FullscreenChoices, "Hidden"),
             AttentionMode = Choice(AttentionChoices, "UntilCleared"),
             AttentionDurationSeconds = (int)Math.Round(AttentionDuration.Value),
-            FadeUnderPointer = FadeUnderPointer.IsChecked == true,
             PointerOpacityPercent = (int)Math.Round(PointerOpacity.Value),
             FadeSpeed = Choice(FadeChoices, "Quick"),
             RecoveryShortcut = RecoveryShortcut.SelectedIndex switch { 1 => "CtrlAltP", 2 => "CtrlShiftSpace", _ => "CtrlAltU" },

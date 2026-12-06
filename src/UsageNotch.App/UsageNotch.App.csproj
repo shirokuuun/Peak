@@ -12,13 +12,14 @@
     <AssemblyName>Peak</AssemblyName>
     <Product>Peak</Product>
     <Title>Peak</Title>
-    <Description>Local AI subscription usage and task activity in your Windows notch.</Description>
+    <Description>A Windows notch for music, apps, timers, dates, notes, and AI work.</Description>
     <RootNamespace>UsageNotch.App</RootNamespace>
-    <Version>1.0.6</Version>
+    <Version>1.0.7</Version>
   </PropertyGroup>
 
   <ItemGroup>
     <Resource Include="Assets\Notch.ico" />
+    <EmbeddedResource Include="Assets\TimerChime.wav" LogicalName="Peak.TimerChime.wav" />
     <Resource Include="Assets\Providers\*.png" />
     <Resource Include="Assets\Fonts\*.ttf" />
     <Content Include="Assets\Fonts\LICENSE.txt" Link="licenses\Inter-OFL.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

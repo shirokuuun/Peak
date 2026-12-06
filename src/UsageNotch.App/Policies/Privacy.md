@@ -25,6 +25,7 @@ Preferences and observations use the legacy `%LOCALAPPDATA%/UsageNotch` location
 - Hashed activity or input fingerprints used to match observations. Hashing is not a guarantee of anonymity.
 - Integration configuration paths and protected Claude restoration backups.
 - Minimal startup diagnostics containing a timestamp and fault category.
+- Daily section preferences, pinned app names and launch targets, countdown state, reminder titles and dates, scratchpad text, and identifiers for Work updates. Windows provides current media metadata and cover art for display in memory.
 
 Account labels and chat titles may be shown in memory. Persisted usage caches omit account email labels. Peak does not persist prompts, command arguments, tool outputs, or provider credentials in its owned observations. Original provider logs remain separate.
 
@@ -36,7 +37,7 @@ Owned task events and Claude snapshots are pruned after seven days during writes
 
 Preferences, the latest usage cache, alert checkpoints, and restoration information have different lifetimes and remain until cleared or safely removed. Startup diagnostics expire during maintenance after seven days. Peak never changes your original provider logs as part of observation cleanup.
 
-Use the app’s privacy controls to clear owned observations, disconnect integrations, or request complete local-data deletion. Cleanup preserves unrelated provider settings. Claude restoration is attempted only when Peak’s installed status-line entry still matches; backups are retained when restoration cannot safely complete. Restart existing CLI sessions to unload integrations already loaded there.
+Use the app’s privacy controls to clear owned observations, disconnect integrations, or request complete local-data deletion. Provider cleanup preserves Daily content. Complete local-data deletion removes it. Cleanup preserves unrelated provider settings. Claude restoration is attempted only when Peak’s installed status-line entry still matches; backups are retained when restoration cannot safely complete. Restart existing CLI sessions to unload integrations already loaded there.
 
 An old paid-license file is ignored by the freeware release. It is removed only through explicit complete-data deletion. The freeware migration makes no merchant requests.
 

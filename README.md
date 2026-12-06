@@ -1,34 +1,36 @@
 # Peak
 
-A local Windows 10/11 overlay for personal AI subscription usage and Codex task activity. Built with C#/.NET 10 and WPF. No application database, remote usage backend, or telemetry. Peak is freeware with no activation, account or expiry. A rounded island rests at 360 × 42 DIPs, then smoothly stretches to 600 × 78 for confirmed work or attention requests. The expanded view uses inner information cards, remaining-usage bars, and a compact task activity footer inside one continuous outer shape. Dark, Light, System, and Custom themes are available. The custom Notch icon is embedded in the executable and used by its windows and system tray. The supplied Codex and Claude images identify the notch's usage rings; provider names remain available in tooltips and limits cards.
+A local Windows 10/11 notch with Daily tools and a Work view for AI subscription usage and Codex chat activity. Built with C#/.NET 10 and WPF. Peak is freeware with no activation, account, expiry, or telemetry. A rounded island rests at 360 × 42 DIPs and opens into one continuous shape. Dark, Light, System, and Custom themes are available.
 
 ## Features
 
-- **Two appearances:** a floating Dynamic Island or a Fixed Notch with curved shoulders that join the screen's top edge.
+- **Work and Daily:** switch in the expanded header or the tray. Enabled Work monitoring continues in Daily and its badge opens the relevant Work view.
+- **Daily tools:** control players that publish a Windows media session, pin apps for one-click launch, start a countdown, organize dated reminders, and keep a scratchpad. Choose and reorder sections in **Settings → Daily**, also available from the sliders icon in the notch.
+- **Two appearances:** a floating Dynamic Island or a Fixed Notch with a flat top against the screen edge and rounded lower corners.
 - **Subscription limits at a glance:** reported Codex and Claude 5-hour and weekly readings, remaining-usage bars, reset countdowns and freshness labels.
 - **Codex task activity:** ongoing work from the desktop app and VS Code, observed requests for attention, completion and interruption states.
-- **Smooth opening and hover behavior:** continuous expansion, fading details, click-to-pin, configurable visibility and pointer fading.
-- **A personal look:** bundled Inter typography, supplied provider images, and Dark, Light, System or Custom colors.
+- **Smooth opening and hover behavior:** hover for details, click the header to fade, and return after 2.5 seconds away.
+- Peak uses Myriad Pro from the Desktop fonts folder or the Windows font installation, with bundled Inter as a fallback. Dark, Light, System and Custom colors are available.
 - **Local controls:** optional notifications, a reveal shortcut, provider consent and privacy settings. Peak is free and has no telemetry.
 
 ![Fixed Notch with curved screen attachment — sample data](docs/images/Peak-1.0.6.png)
 
 ## Run
 
-Version 1.0.6 fixes ongoing Codex activity detection in VS Code, including long tasks whose start is outside the recent log window. Its Fixed Notch appearance has curved shoulders that join the top screen edge. Peak bundles Inter with bold headings and usage figures, semibold task text, and medium-weight body text. No font installation is needed.
+Development 1.0.7 adds Daily mode. New installations start in Daily, while existing preferences open Work on upgrade. Hover to open Peak, or click its header to fade it and work underneath. It returns after 2.5 seconds away from the covered area. Both Dynamic Island and Fixed Notch use this behavior.
 
-Development and Microsoft Store versions advance independently. Microsoft Store is at **1.0.3**, so the next upload is **1.0.4** (package **1.0.4.0**), including all current development **1.0.6** features. Locally generated or rebuilt packages do not advance the Store version. Not yet released on Microsoft Store. See [version history](docs/Versions.md), [Store verification](docs/Store-verification.md) and [Store submission](docs/Store-submission.md) for the package and rebuild instructions.
+Development and Microsoft Store versions advance independently. The prepared Store **1.0.5** candidate (package **1.0.5.0**) contains the earlier hover experiment from development **1.0.7** and predates Daily mode. It has not been submitted or certified. See [version history](docs/Versions.md), [Store verification](docs/Store-verification.md) and [Store submission](docs/Store-submission.md).
 
-Double-click **Launch Peak.cmd** or `dist/Peak/Peak.exe`. The published build includes its .NET runtime. Windows 10 version 2004 or later and Windows 11, x64, are supported by this build.
+Exit any running Peak instance, then double-click **Launch Peak.cmd** or `dist/Peak-1.0.7/Peak.exe`. The published build includes its .NET runtime. Windows 10 version 2004 or later and Windows 11, x64, are supported by this build. See the [folder guide](docs/Folder-guide.md) for the source, builds, packages and temporary files in this workspace.
 
-- Hover for details. Click the header to pin or collapse.
+- Hover for details, with no key required. Click the header to fade Peak and let subsequent clicks reach the app underneath. Peak stays aside while the pointer is in or near the area it covered, including the expanded panel. It returns after 2.5 continuous seconds away; coming back sooner restarts the wait.
 - **Settings → Appearance → Notch style** offers **Dynamic Island**, a floating pill that grows with task activity, or **Fixed Notch**, attached to the screen's top edge with a steady compact size until opened. Fixed Notch disables the gap control; switching back restores the saved floating gap. Both styles have no outer outline and open with a continuous shape transition and fading details.
 - Confirmed task activity widens the island automatically while keeping hover and click available. It shows the selected chat, current activity, elapsed time when its start was observed, and a count of other confirmed active chats. Review requests take priority and appear amber. Confirmed running tasks have an animated activity line. Unconfirmed local-log updates stay in the Tasks view and do not widen the idle pill or show a second activity row. Completion/interruption appears briefly before the idle island returns. A pinned details panel stays open. Windows' animation preference is respected.
 - Escape or × collapses the panel.
 - **Ctrl+Alt+U** or tray → **Show details** recovers a hidden, faded, or click-through notch. Settings → Shortcuts also offers Ctrl+Alt+P and Ctrl+Shift+Space; shortcut conflicts are reported after saving.
 - Tray → **Settings** opens a neutral dark window with sidebar sections, rounded cards, segmented choices, and a live notch preview. Appearance, Providers, Alerts, Shortcuts, and System keep their controls together. Preferences apply with **Save changes**; color previews and connection actions have their own behavior described below.
-- **Presence** offers Always, When active (confirmed work or brief completion), and On hover. Reported review requests can remain until cleared, appear for 10–300 seconds, or return for 8 seconds each minute after that initial period. Reports expire after five minutes without an update. Full-screen apps have separate Alerts only, Stay hidden, and Stay visible choices; a manual reveal pins readable details over any of these modes. Existing full-screen preferences migrate automatically.
-- **Out of the way** can fade the notch under the pointer to any opacity, with Instant, Quick, or Soft transitions. Clicks pass through while fading; moving away restores it. Reported approvals and questions follow the same fade setting. Hold Alt while hovering to reveal and interact. Pinned details stay readable, and On hover mode remains interactive. Windows' animation preference is respected.
+- **Presence** offers Always (the default) and When active (confirmed work or brief completion). Reported review requests can remain until cleared, appear for 10–300 seconds, or return for 8 seconds each minute after that initial period. Reports expire after five minutes without an update. Full-screen apps have separate Alerts only, Stay hidden, and Stay visible choices; a manual reveal pins readable details over any of these modes. Existing full-screen preferences migrate automatically.
+- **Out of the way** sets the opacity after clicking to fade, with Instant, Quick, or Soft transitions. Clicks pass through while Peak stays aside, including during reported approvals and questions. Buttons inside the details panel keep their normal actions. The reveal shortcut or tray → Show details brings Peak back immediately. Windows' animation preference is respected.
 - **Hide the notch from screen sharing** is optional and defaults off. It uses [Windows capture exclusion](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowdisplayaffinity) for supported capture tools; recording applications can handle capture differently. Peak reports when Windows rejects the setting.
 - **Settings → Appearance → Choose color…** opens a full saturation/brightness palette, hue slider, keyboard-accessible sliders, quick colors, and a hex field. Any opaque RGB color is supported, including white and black. The notch previews changes immediately. **Use color → Save** keeps the choice across restarts; canceling either dialog restores its previous appearance. Dark, Light, and System remain one-click alternatives. Primary text, secondary text, icons, and status labels maintain at least 4.5:1 contrast across the notch and its derived card/button surfaces, using [WCAG's sRGB contrast calculation](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html). Status colors may become darker or lighter to stay readable.
 - Tray → **Exit** shuts down the app and its child Codex process.
@@ -76,6 +78,7 @@ Files are under `%LOCALAPPDATA%/UsageNotch`:
 Peak preserves this legacy data location, observer identifiers, and single-instance signals so existing settings, caches, and Claude/Codex connections continue to work after the rename. The executable, windows, tray label, notifications, launch script, new startup entry, Start-menu installation shortcut, and future test packages use Peak. See [the name check](docs/Peak-name-check.md).
 
 - `settings.json`: non-secret preferences.
+- `daily-state.json`: pinned apps, scratchpad, countdown, reminders, and Work update read state. Daily alerts run while Peak is open or in the tray and catch up when it resumes or restarts.
 - `usage-cache.json`: latest normalized readings; account email labels are omitted from persisted cache.
 - `alert-state.json`: hashed account/window keys and delivered thresholds for deduplication.
 - `claude/*.json`: sanitized Claude observations, with hashed session filenames.
@@ -94,12 +97,12 @@ Install .NET 10 SDK. Run from this directory:
 
 ```powershell
 ./scripts/verify.ps1
-./scripts/publish.ps1
+./scripts/publish.ps1 -OutputDirectory dist/Peak-1.0.7
 ```
 
-`publish.ps1` produces a self-contained `dist/Peak` directory. `-FrameworkDependent` produces a smaller build requiring the .NET 10 Desktop Runtime. `scripts/install-user.ps1` installs the published files for the current user and adds a Start-menu shortcut, without administrator access. Exit the app before replacing its binaries. Native AOT for the console bridge is an optional future size optimization, requiring the Windows C++ toolchain; it is not needed to run this build.
+`publish.ps1 -OutputDirectory dist/Peak-1.0.7` produces the versioned self-contained development build. The script's unversioned default remains `dist/Peak`; use an explicit output directory to keep the layout in the [folder guide](docs/Folder-guide.md). `-FrameworkDependent` produces a smaller build requiring the .NET 10 Desktop Runtime. `scripts/install-user.ps1` installs the published files for the current user and adds a Start-menu shortcut, without administrator access. Exit the app before replacing its binaries. Native AOT for the console bridge is an optional future size optimization, requiring the Windows C++ toolchain; it is not needed to run this build.
 
-For a friend test, run `./scripts/package-test.ps1 -Tag 2026-10-01` after publishing. It creates a Windows x64 ZIP and SHA-256 sidecar under `artifacts/releases`, using published binaries and runtime metadata only, without debug symbols or personal settings. The ZIP includes [the friend setup guide](docs/Friend-test-guide.md), dependency notices, and file checksums. Keep the complete extracted folder together. Claude usage is supported; Claude task/approval monitoring is not implemented yet, so the guide explicitly distinguishes the available features.
+For a friend test, run `./scripts/package-test.ps1 -Tag 2026-10-01 -Published dist/Peak-1.0.7` after publishing. It creates a Windows x64 ZIP and SHA-256 sidecar under `artifacts/releases`, using published binaries and runtime metadata only, without debug symbols or personal settings. The ZIP includes [the friend setup guide](docs/Friend-test-guide.md), dependency notices, and file checksums. Keep the complete extracted folder together. Claude usage is supported; Claude task/approval monitoring is not implemented yet, so the guide explicitly distinguishes the available features.
 
 The expanded limits and task views share one borderless outer shape. Expansion animates a clipped surface inside a stable transparent window, keeping the details laid out at their final size throughout the transition. Opening and closing can reverse from their current position. The header has a straight bottom edge while expanded; inner information cards retain their rounded corners.
 

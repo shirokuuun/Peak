@@ -4,7 +4,7 @@
         xmlns:local="clr-namespace:UsageNotch.App"
         Title="Peak settings" Icon="Assets/Notch.ico" Width="880" Height="720" MinWidth="800" MinHeight="610"
         WindowStartupLocation="CenterOwner" WindowStyle="None" ResizeMode="CanResize" Background="Transparent" Foreground="{DynamicResource TextBrush}"
-        Style="{StaticResource PeakWindowStyle}">
+        Style="{StaticResource PeakWindowStyle}" FontSize="14">
     <shell:WindowChrome.WindowChrome><shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0"/></shell:WindowChrome.WindowChrome>
     <Window.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="SettingsStyles.xaml"/></ResourceDictionary.MergedDictionaries></ResourceDictionary></Window.Resources>
     <Border Background="{StaticResource SurfaceBrush}" BorderBrush="#343434" BorderThickness="1" CornerRadius="16">
@@ -13,11 +13,10 @@
             <Grid Margin="24,12" Background="Transparent" MouseLeftButtonDown="OnDragWindow">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="180"/><ColumnDefinition/><ColumnDefinition Width="40"/></Grid.ColumnDefinitions>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Image Source="Assets/Notch.ico" Width="23" Height="23" Margin="0,0,10,0"/><TextBlock Text="Peak settings" FontWeight="Bold" FontSize="13" VerticalAlignment="Center"/></StackPanel>
-                <Button Grid.Column="1" HorizontalAlignment="Center" Background="Transparent" Padding="0" Click="OnPeek" ToolTip="Show the live notch" AutomationProperties.Name="Preview live notch">
+                <Button x:Name="MiniPreviewButton" Grid.Column="1" HorizontalAlignment="Center" Background="Transparent" Padding="0" Click="OnPeek" ToolTip="Show the live notch" AutomationProperties.Name="Preview live notch">
                     <local:NotchSurface x:Name="MiniNotch" Width="248" Height="36" SurfaceWidth="220" SurfaceHeight="36">
                         <Grid Width="196" Height="36" HorizontalAlignment="Center"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
                             <TextBlock x:Name="MiniCodex" Text="{Binding CodexRemainingText, FallbackValue=—}" VerticalAlignment="Center" FontSize="11"/>
-                            <TextBlock x:Name="MiniTitle" Grid.Column="1" Text="Peak" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="11" FontWeight="Bold"/>
                             <TextBlock x:Name="MiniClaude" Grid.Column="2" Text="{Binding ClaudeRemainingText, FallbackValue=—}" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="11"/>
                         </Grid>
                     </local:NotchSurface>
@@ -28,17 +27,18 @@
                 <Grid.ColumnDefinitions><ColumnDefinition Width="188"/><ColumnDefinition/></Grid.ColumnDefinitions>
                 <Grid Margin="16,10,12,22">
                     <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <StackPanel>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
                         <RadioButton x:Name="NavPresence" Content="Presence" Tag="Presence" GroupName="Navigation" Style="{StaticResource Navigation}" IsChecked="True" Checked="OnSectionChanged"/>
                         <RadioButton x:Name="NavOutOfWay" Content="Out of the way" Tag="OutOfWay" GroupName="Navigation" Style="{StaticResource Navigation}" Checked="OnSectionChanged"/>
                         <RadioButton x:Name="NavAppearance" Content="Appearance" Tag="Appearance" GroupName="Navigation" Style="{StaticResource Navigation}" Checked="OnSectionChanged"/>
+                        <RadioButton x:Name="NavDaily" Content="Daily" Tag="Daily" GroupName="Navigation" Style="{StaticResource Navigation}" Checked="OnSectionChanged"/>
                         <RadioButton x:Name="NavProviders" Content="Providers" Tag="Providers" GroupName="Navigation" Style="{StaticResource Navigation}" Checked="OnSectionChanged"/>
                         <RadioButton x:Name="NavAlerts" Content="Alerts" Tag="Alerts" GroupName="Navigation" Style="{StaticResource Navigation}" Checked="OnSectionChanged"/>
                         <RadioButton x:Name="NavShortcuts" Content="Shortcuts" Tag="Shortcuts" GroupName="Navigation" Style="{StaticResource Navigation}" Checked="OnSectionChanged"/>
                         <RadioButton x:Name="NavSystem" Content="System" Tag="System" GroupName="Navigation" Style="{StaticResource Navigation}" Checked="OnSectionChanged"/>
                         <RadioButton x:Name="NavPrivacy" Content="Privacy" Tag="Privacy" GroupName="Navigation" Style="{StaticResource Navigation}" Checked="OnSectionChanged"/>
                         <RadioButton x:Name="NavAbout" Content="About &amp; Support" Tag="About" GroupName="Navigation" Style="{StaticResource Navigation}" Checked="OnSectionChanged"/>
-                    </StackPanel>
+                    </StackPanel></ScrollViewer>
                     <StackPanel Grid.Row="1" Margin="12,0"><TextBlock Text="Peak for Windows" Foreground="{StaticResource MutedBrush}" FontSize="11"/><TextBlock Text="Usage stays on this computer" Foreground="{StaticResource MutedBrush}" FontSize="10" Margin="0,4,0,0" TextWrapping="Wrap"/></StackPanel>
                 </Grid>
                 <ScrollViewer x:Name="SectionScroll" Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0" Margin="18,6,20,8">
@@ -48,11 +48,10 @@
                         <StackPanel x:Name="PresencePage">
                             <Border Style="{StaticResource Card}"><StackPanel>
                                 <TextBlock Text="Show the notch" Style="{StaticResource CardTitle}"/>
-                                <TextBlock Text="Keep your limits a glance away, show confirmed work, or reveal Peak only when you hover over its spot." Style="{StaticResource Description}"/>
+                                <TextBlock Text="Choose when Peak appears. It steps aside when the active window overlaps it and returns when the area is clear. Rest your pointer on the notch to open details." Style="{StaticResource Description}"/>
                                 <Border Background="#303030" CornerRadius="11" Padding="4" HorizontalAlignment="Left" Margin="0,13,0,0"><StackPanel x:Name="PresenceChoices" Orientation="Horizontal">
                                     <RadioButton Content="Always" Tag="Always" GroupName="Presence" Style="{StaticResource Segment}"/>
                                     <RadioButton Content="When active" Tag="Active" GroupName="Presence" Style="{StaticResource Segment}"/>
-                                    <RadioButton Content="On hover" Tag="Hover" GroupName="Presence" Style="{StaticResource Segment}"/>
                                 </StackPanel></Border>
                             </StackPanel></Border>
                             <Border Style="{StaticResource Card}"><StackPanel>
@@ -85,21 +84,19 @@
                         </StackPanel>
                         <StackPanel x:Name="OutOfWayPage" Visibility="Collapsed">
                             <Border Style="{StaticResource Card}"><StackPanel>
-                                <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="56"/></Grid.ColumnDefinitions><StackPanel Margin="0,0,18,0"><TextBlock Text="Step aside under the pointer" Style="{StaticResource CardTitle}"/><TextBlock Text="Fade the notch when you reach for something underneath it. Clicks pass through while it steps aside." Style="{StaticResource Description}"/></StackPanel><CheckBox x:Name="FadeUnderPointer" Grid.Column="1" HorizontalAlignment="Right" Checked="OnBehaviorChoice" Unchecked="OnBehaviorChoice" AutomationProperties.Name="Fade Peak under the pointer"/></Grid>
-                                <Grid Margin="0,16,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="55"/></Grid.ColumnDefinitions><Slider x:Name="PointerOpacity" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" AutomationProperties.Name="Opacity under pointer"/><TextBlock Grid.Column="1" Text="{Binding ElementName=PointerOpacity, Path=Value, StringFormat={}{0:0}%}" FontSize="12" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/></Grid>
-                                <TextBlock Text="0% makes Peak disappear; 100% keeps it fully visible. Move away to bring it back. On hover mode stays interactive." Style="{StaticResource Description}"/>
+                                <TextBlock Text="Click to step aside" Style="{StaticResource CardTitle}"/>
+                                <TextBlock Text="Hover to open Peak. Click its header to fade it and let clicks reach the app underneath. No key is needed." Style="{StaticResource Description}"/>
+                                <Grid Margin="0,16,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="55"/></Grid.ColumnDefinitions><Slider x:Name="PointerOpacity" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" AutomationProperties.Name="Opacity after clicking to fade Peak"/><TextBlock Grid.Column="1" Text="{Binding ElementName=PointerOpacity, Path=Value, StringFormat={}{0:0}%}" FontSize="12" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/></Grid>
+                                <TextBlock Text="0% makes Peak disappear; 100% keeps it visible while clicks pass through. Peak stays aside until your pointer has been away from the covered area for 2.5 seconds. Coming back sooner restarts the wait." Style="{StaticResource Description}"/>
                             </StackPanel></Border>
                             <Border Style="{StaticResource Card}"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,15,0"><TextBlock Text="Fade speed" Style="{StaticResource CardTitle}"/><TextBlock Text="How quickly Peak steps aside and returns." Style="{StaticResource Description}"/></StackPanel>
                                 <Border Grid.Column="1" Background="#303030" CornerRadius="11" Padding="4" VerticalAlignment="Center"><StackPanel x:Name="FadeChoices" Orientation="Horizontal"><RadioButton Content="Instant" Tag="Instant" GroupName="Fade" Style="{StaticResource Segment}"/><RadioButton Content="Quick" Tag="Quick" GroupName="Fade" Style="{StaticResource Segment}"/><RadioButton Content="Soft" Tag="Soft" GroupName="Fade" Style="{StaticResource Segment}"/></StackPanel></Border>
                             </Grid></Border>
                             <Border Style="{StaticResource Card}"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="56"/></Grid.ColumnDefinitions>
-                                <StackPanel Margin="0,0,18,0"><TextBlock Text="Expand on hover" Style="{StaticResource CardTitle}"/><TextBlock Text="See limits and tasks when your pointer rests on Peak. Pinned details remain open." Style="{StaticResource Description}"/></StackPanel><CheckBox x:Name="ExpandOnHover" Grid.Column="1" HorizontalAlignment="Right" AutomationProperties.Name="Expand Peak on hover"/>
+                                <StackPanel Margin="0,0,18,0"><TextBlock Text="Expand on hover" Style="{StaticResource CardTitle}"/><TextBlock Text="See limits and tasks when your pointer rests on Peak. Click the header to step aside; the buttons inside keep their usual actions." Style="{StaticResource Description}"/></StackPanel><CheckBox x:Name="ExpandOnHover" Grid.Column="1" HorizontalAlignment="Right" AutomationProperties.Name="Expand Peak on hover"/>
                             </Grid></Border>
-                            <Border Style="{StaticResource Card}"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="56"/></Grid.ColumnDefinitions>
-                                <StackPanel Margin="0,0,18,0"><TextBlock Text="Always let clicks through" Style="{StaticResource CardTitle}"/><TextBlock Text="Keep the notch visible without blocking other apps. Hold Alt while hovering to interact, or use the reveal shortcut." Style="{StaticResource Description}"/></StackPanel><CheckBox x:Name="ClickThrough" Grid.Column="1" HorizontalAlignment="Right" AutomationProperties.Name="Always pass clicks through Peak"/>
-                            </Grid></Border>
-                            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="A quick look, whenever you need it" Style="{StaticResource CardTitle}"/><TextBlock Text="Review requests follow your fade setting too. Hold Alt while hovering to reveal and use a faded notch. Pinned details stay readable." Style="{StaticResource Description}"/></StackPanel></Border>
+                            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="A quick look, whenever you need it" Style="{StaticResource CardTitle}"/><TextBlock Text="Review requests and questions stay faded while you work underneath. Use the reveal shortcut or Show details in the tray menu to bring Peak back immediately." Style="{StaticResource Description}"/></StackPanel></Border>
                         </StackPanel>
                         <StackPanel x:Name="AppearancePage" Visibility="Collapsed">
                             <Border Style="{StaticResource Card}"><StackPanel>
@@ -117,6 +114,25 @@
                             </StackPanel></Border>
                             <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Display" Style="{StaticResource CardTitle}"/><TextBlock Text="Choose the monitor where Peak lives. If it is disconnected, Peak returns to your primary screen." Style="{StaticResource Description}"/><ComboBox x:Name="Monitor" Margin="0,14,0,0" AutomationProperties.Name="Peak monitor"/></StackPanel></Border>
                             <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Gap from the top" Style="{StaticResource CardTitle}"/><TextBlock x:Name="TopOffsetHint" Text="Leave room for tabs or a top taskbar. The gap stays fixed as Peak expands downward." Style="{StaticResource Description}"/><Grid Margin="0,14,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="65"/></Grid.ColumnDefinitions><Slider x:Name="TopOffset" Minimum="0" Maximum="200" TickFrequency="1" IsSnapToTickEnabled="True" AutomationProperties.Name="Gap from top in pixels"/><TextBlock Grid.Column="1" Text="{Binding ElementName=TopOffset, Path=Value, StringFormat={}{0:0} px}" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" HorizontalAlignment="Right"/></Grid></StackPanel></Border>
+                        </StackPanel>
+                        <StackPanel x:Name="DailyPage" Visibility="Collapsed">
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <TextBlock Text="Visible sections" Style="{StaticResource CardTitle}"/>
+                                    <TextBlock Text="Turn sections on or off. Drag a row or use the arrows to change its position in the notch." Style="{StaticResource Description}"/>
+                                    <ContentControl x:Name="DailyPickerHost" Margin="0,12,0,0" HorizontalContentAlignment="Stretch"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="56"/></Grid.ColumnDefinitions>
+                                    <StackPanel Margin="0,0,18,0">
+                                        <TextBlock Text="Timer and date notifications" Style="{StaticResource CardTitle}"/>
+                                        <TextBlock Text="Play a chime when a timer ends. Show notifications for finished timers and due reminders." Style="{StaticResource Description}"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="DailyNotifications" Grid.Column="1" HorizontalAlignment="Right" AutomationProperties.Name="Timer and date notifications"/>
+                                </Grid>
+                            </Border>
                         </StackPanel>
                         <StackPanel x:Name="ProvidersPage" Visibility="Collapsed">
                             <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Connect your accounts" Style="{StaticResource CardTitle}"/><TextBlock Text="Turn on a provider to connect. Peak checks existing installations and guides you through installing or signing in when needed. Claude requires the Claude Code CLI with Pro or Max." Style="{StaticResource Description}"/><Button Content="Open provider setup guide" Click="OnProviderSetup" HorizontalAlignment="Left" Margin="0,14,0,0"/></StackPanel></Border>
@@ -141,7 +157,7 @@
                         </StackPanel>
                         <StackPanel x:Name="ShortcutsPage" Visibility="Collapsed">
                             <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Reveal Peak" Style="{StaticResource CardTitle}"/><TextBlock Text="Bring back a hidden or faded notch and pin its details. Works while clicks pass through and over full-screen apps." Style="{StaticResource Description}"/><ComboBox x:Name="RecoveryShortcut" Margin="0,14,0,0" AutomationProperties.Name="Reveal Peak keyboard shortcut"/><TextBlock x:Name="ShortcutStatus" Style="{StaticResource Description}" Margin="0,12,0,0"/></StackPanel></Border>
-                            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Alt + hover" Style="{StaticResource CardTitle}"/><TextBlock Text="Hold Alt while your pointer is over Peak to temporarily interact with it. Let go to return to your usual behavior." Style="{StaticResource Description}"/></StackPanel></Border>
+                            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Hover to open, click to fade" Style="{StaticResource CardTitle}"/><TextBlock Text="Move your pointer over Peak to see details. Click the header when it covers your work. It returns after your pointer stays away for 2.5 seconds, or immediately with the reveal shortcut." Style="{StaticResource Description}"/></StackPanel></Border>
                             <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Escape" Style="{StaticResource CardTitle}"/><TextBlock Text="Collapse pinned details. In settings, Escape cancels unsaved changes." Style="{StaticResource Description}"/></StackPanel></Border>
                         </StackPanel>
                         <StackPanel x:Name="SystemPage" Visibility="Collapsed">

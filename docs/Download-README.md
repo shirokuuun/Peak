@@ -19,6 +19,16 @@ Windows 10 version 2004 or later, or Windows 11, x64. The complete package inclu
 
 Version 1.0.1 is unsigned. Windows may show a publisher or reputation warning. Verify the download source and the published SHA-256 checksum, and follow your organization's software policy. A matching checksum establishes file consistency, not a trusted publisher signature. Do not disable Windows protections to install Peak.
 
+## Hover and click
+
+Hover over Peak to reveal it and open details. No Alt key is needed. Click the header to fade Peak and let subsequent clicks reach your work underneath. It stays aside while the pointer remains in or near the area it covered, including the expanded panel, and returns after 2.5 continuous seconds away. Returning sooner restarts the wait. Buttons inside Peak keep their normal actions.
+
+Settings > Out of the way controls the faded opacity and transition speed. Ctrl+Alt+U or tray > Show details brings Peak back immediately. Full-screen and presence preferences still apply. The prior Store 1.0.5 candidate predates Daily mode.
+
+## Work and Daily
+
+New installations open Daily. Switch modes from the expanded header or tray menu. **Settings → Daily** lets you show, hide and reorder Music, Apps, Timer, Dates and Notes. Media controls work with players that expose Windows media sessions. Use the timer arrows to choose a 5-, 15-, or 30-minute template. Click the digits to change its duration, then press Enter or Save. Timers and reminders alert while Peak runs and catch up after sleep or restart.
+
 ## Connect your providers
 
 Providers start disabled. Read Privacy in Settings, then turn on the usage switches for the providers you use. Peak checks installations and existing logins automatically. No terminal commands are needed for the normal connection flow.

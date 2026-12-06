@@ -1,10 +1,16 @@
 # Peak — Microsoft Store edition
 
-Choose **Settings → Appearance → Notch style** for a floating **Dynamic Island** or a **Fixed Notch** whose curved shoulders join the screen's top edge. Both open smoothly with no outer outline. Peak includes Inter typography and provider images; no font installation is needed.
+Choose **Settings → Appearance → Notch style** for a floating **Dynamic Island** or a **Fixed Notch** with a flat top against the screen edge and rounded lower corners. Both open smoothly with no outer outline. Peak uses bundled Inter fonts and includes provider images.
 
 Publisher: neorangel · Support: peakforwindows.support@gmail.com
 
 Peak is free for personal and workplace use. It has no Peak account, payment, activation, device cap or expiry. Provider accounts and subscriptions are separate. Windows 10 version 2004 or later, or Windows 11, x64 is required. The .NET runtime is included.
+
+## Hover and click
+
+Hover over Peak to reveal it and open details without holding Alt. Click the header to fade Peak and let subsequent clicks reach the app underneath. Peak stays aside while the pointer remains in or near the area it covered, including the expanded panel. It returns after 2.5 continuous seconds away; returning sooner restarts the wait.
+
+Presence offers Always (the default) and When active. Both support hover-to-open and click-to-fade. Earlier On hover preferences switch to Always. Settings → Out of the way controls the faded opacity and transition speed. Ctrl+Alt+U or tray → Show details brings Peak back immediately. Buttons inside Peak keep their normal actions; full-screen preferences still apply.
 
 ## Connect providers
 

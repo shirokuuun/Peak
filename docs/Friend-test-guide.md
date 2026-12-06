@@ -6,9 +6,9 @@ This is a portable test build with the custom Notch icon and the continuous expa
 
 1. Extract the entire ZIP into a permanent folder, such as `Documents\Peak`. Keep all the files and the `bridge` folder together.
 2. Open `Peak.exe` inside the extracted `Peak` folder. The notch floats slightly below the top of the screen and has an icon in the system tray. Its default gap is 12 pixels at standard Windows scaling; adjust **Gap from top** in Settings to change it.
-3. Hover over the notch to open details. Click its header to pin the details; click again or press Escape to collapse. `Ctrl+Alt+U` or the tray's **Show details** can bring it back.
+3. Hover over the notch to open details without holding a key. Click its header to fade Peak and work underneath. It stays aside until the pointer has been away from the covered area for 2.5 seconds; returning sooner restarts the wait. `Ctrl+Alt+U` or the tray's **Show details** brings it back immediately.
 
-The idle notch is a slim pill without an extra activity row. Recent log updates alone do not stretch it; confirmed work or attention requests can expand it automatically. Hover and click still open the details.
+The idle notch is a slim pill without an extra activity row. Recent log updates alone do not stretch it; confirmed work or attention requests can expand it automatically. Hover opens details; clicking the header steps aside.
 
 The compact percentages and rings show **5-hour usage remaining** for each provider. Hover to see both 5-hour and weekly limits. When the 5-hour reading is unavailable, its compact percentage is a dash.
 
@@ -31,13 +31,13 @@ An API-key-only account does not supply these personal subscription windows. If 
 
 | Feature | Claude Code | Codex |
 | --- | --- | --- |
-| Custom icon, continuous expanded panel, hover, pin, settings, tray | Yes | Yes |
+| Custom icon, continuous expanded panel, hover, click-to-fade, settings, tray | Yes | Yes |
 | Subscription usage remaining, reset countdowns, optional usage/reset alerts | Yes, when the CLI supplies the fields | Yes, with the user's own Codex CLI login |
 | Task titles, activity, elapsed time, approval details, automatic task expansion | Not implemented for Claude yet | Yes, with task monitoring connected |
 
 The automatic task view currently connects to Codex events. Connecting Claude supplies usage data; it does not give Claude the same task-progress features yet. The moving task indicator represents observed activity, not a completion percentage.
 
-Settings now has a sidebar and grouped cards inspired by the notch's quiet design. **Appearance** includes any RGB color with a live preview and automatic text contrast. **Presence** lets you choose Always, When active, or On hover; reported review requests have their own timing and full-screen choices. **Out of the way** offers pointer fading, adjustable opacity, and fade speed. Hold Alt over a faded notch to interact; pinned details stay readable. **Shortcuts** offers three reveal shortcuts, with Ctrl+Alt+U as the default. Optional screen-sharing exclusion works with supported Windows capture tools; check your recording preview because apps can capture differently.
+Settings now has a sidebar and grouped cards inspired by the notch's quiet design. **Appearance** includes any RGB color with a live preview and automatic text contrast. **Presence** lets you choose Always or When active; reported review requests have their own timing and full-screen choices. **Out of the way** offers adjustable opacity after clicking to fade, and fade speed. Reported review requests stay faded while you work underneath. **Shortcuts** offers three reveal shortcuts, with Ctrl+Alt+U as the default. Optional screen-sharing exclusion works with supported Windows capture tools; check your recording preview because apps can capture differently.
 
 Notifications start disabled. Enable usage threshold or reset notifications in Settings → **Alerts** if you want them, then **Save changes**. Thresholds are expressed as percent **used**, while the notch displays percent **remaining**. To start the notch when you sign in, keep the extracted folder in its permanent location before enabling **Launch at sign-in** under **System**.
 

@@ -1,0 +1,209 @@
+<UserControl x:Class="UsageNotch.App.DailyDashboard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="{DynamicResource TextBrush}" FontSize="15">
+    <UserControl.Resources>
+        <Style x:Key="Module" TargetType="Border">
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
+            <Setter Property="Padding" Value="10,3,8,4"/>
+        </Style>
+        <Style x:Key="AgendaButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Template">
+                <Setter.Value><ControlTemplate TargetType="Button">
+                    <Border x:Name="Row" Background="Transparent" CornerRadius="4" Padding="2">
+                        <ContentPresenter HorizontalAlignment="Stretch"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource PanelBrush}"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource TrackBrush}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Heading" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource PeakFont}"/>
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="Secondary" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style x:Key="SmallButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Padding" Value="7,4"/>
+            <Setter Property="FontSize" Value="14"/>
+        </Style>
+        <Style x:Key="PlaybackSegment" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value><ControlTemplate TargetType="RepeatButton">
+                    <Border Background="Transparent"><Border Background="{TemplateBinding Background}" Height="3" CornerRadius="1.5"/></Border>
+                </ControlTemplate></Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="PlaybackSlider" TargetType="Slider">
+            <Setter Property="Height" Value="16"/>
+            <Setter Property="Template">
+                <Setter.Value><ControlTemplate TargetType="Slider">
+                    <Track x:Name="PART_Track" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
+                           Value="{Binding Value, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                        <Track.DecreaseRepeatButton>
+                            <RepeatButton Style="{StaticResource PlaybackSegment}" Background="{DynamicResource TextBrush}" Command="Slider.DecreaseLarge"/>
+                        </Track.DecreaseRepeatButton>
+                        <Track.Thumb><Thumb Width="8" Cursor="Hand">
+                            <Thumb.Template><ControlTemplate TargetType="Thumb">
+                                <Ellipse Height="8" Fill="{DynamicResource TextBrush}"/>
+                            </ControlTemplate></Thumb.Template>
+                        </Thumb></Track.Thumb>
+                        <Track.IncreaseRepeatButton>
+                            <RepeatButton Style="{StaticResource PlaybackSegment}" Background="{DynamicResource TrackBrush}" Command="Slider.IncreaseLarge"/>
+                        </Track.IncreaseRepeatButton>
+                    </Track>
+                </ControlTemplate></Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="6"/>
+        </Style>
+    </UserControl.Resources>
+    <ScrollViewer x:Name="DashboardScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="8">
+            <TextBlock x:Name="NoSections" Text="Choose the sections you want to see in Daily." Foreground="{DynamicResource MutedBrush}"
+                       TextWrapping="Wrap" Margin="8,12" Visibility="Collapsed"/>
+            <StackPanel x:Name="Modules">
+                <Border x:Name="MusicCard" Style="{StaticResource Module}">
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <DockPanel>
+                            <Button x:Name="PlayerButton" DockPanel.Dock="Right" Content="Players" Visibility="Collapsed"
+                                    Style="{StaticResource SmallButton}" Click="OnSelectPlayer"/>
+                            <TextBlock x:Name="MusicHeading" Text="Music" Style="{StaticResource Heading}"/>
+                        </DockPanel>
+                        <Grid x:Name="MusicEmpty" Grid.Row="1" VerticalAlignment="Center">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <Border x:Name="IdleCover" Width="110" Height="110" Visibility="Collapsed" Background="{DynamicResource PanelBrush}" CornerRadius="16" Margin="0,0,20,0">
+                                <TextBlock Text="&#xE8D6;" FontFamily="Segoe MDL2 Assets" FontSize="32" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="No media playing" FontWeight="SemiBold"/>
+                            <TextBlock Text="Start music in your player to control it here." Foreground="{DynamicResource MutedBrush}"
+                                       FontSize="14" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                        <Grid x:Name="MusicTrack" Grid.Row="1" Visibility="Collapsed">
+                            <Grid.ColumnDefinitions><ColumnDefinition x:Name="CoverColumn" Width="94"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <Border x:Name="CoverFrame" Background="{DynamicResource PanelBrush}" CornerRadius="12" Height="84" Width="84" HorizontalAlignment="Left">
+                                <Grid>
+                                    <TextBlock Text="&#xE8D6;" FontFamily="Segoe MDL2 Assets" FontSize="24" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Border x:Name="Artwork" CornerRadius="12"/>
+                                </Grid>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock x:Name="TrackSource" Style="{StaticResource Secondary}"/>
+                                <TextBlock x:Name="TrackTitle" FontFamily="{StaticResource PeakFont}" FontSize="18" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="TrackArtist" Style="{StaticResource Secondary}"/>
+                                <Grid x:Name="Transport" Visibility="Collapsed">
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                    <Slider x:Name="Seek" Style="{StaticResource PlaybackSlider}" Minimum="0" VerticalAlignment="Center" AutomationProperties.Name="Playback position"
+                                            IsMoveToPointEnabled="True" PreviewMouseLeftButtonDown="OnSeekDown"
+                                            PreviewMouseLeftButtonUp="OnSeekUp" PreviewKeyUp="OnSeekKey"/>
+                                    <Grid Grid.Row="1">
+                                        <TextBlock x:Name="TrackTime" Style="{StaticResource Secondary}" Typography.NumeralAlignment="Tabular"/>
+                                        <TextBlock x:Name="TimeLeft" Style="{StaticResource Secondary}" Typography.NumeralAlignment="Tabular" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                    <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,3,0,0">
+                                        <Button x:Name="Previous" Content="&#xE892;" FontFamily="Segoe MDL2 Assets" Padding="8,5" Background="Transparent"
+                                                Click="OnPrevious" ToolTip="Previous track" AutomationProperties.Name="Previous track"/>
+                                        <Button x:Name="Play" Content="&#xE768;" FontFamily="Segoe MDL2 Assets" Padding="8,5" Click="OnPlay">
+                                            <Button.Template><ControlTemplate TargetType="Button">
+                                                <Border x:Name="PlaySurface" Background="{TemplateBinding Background}" CornerRadius="14" Padding="{TemplateBinding Padding}">
+                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="PlaySurface" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/><Setter TargetName="PlaySurface" Property="BorderThickness" Value="2"/></Trigger>
+                                                    <Trigger Property="IsEnabled" Value="False"><Setter TargetName="PlaySurface" Property="Opacity" Value="0.45"/></Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate></Button.Template>
+                                        </Button>
+                                        <Button x:Name="Next" Content="&#xE893;" FontFamily="Segoe MDL2 Assets" Padding="8,5" Background="Transparent"
+                                                Click="OnNext" ToolTip="Next track" AutomationProperties.Name="Next track"/>
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Grid.Row="2" x:Name="MediaStatus" Style="{StaticResource Secondary}" Visibility="Collapsed"/>
+                    </Grid>
+                </Border>
+                <Border x:Name="AppsCard" Style="{StaticResource Module}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="Apps" Style="{StaticResource Heading}" Margin="0,0,0,7"/>
+                        <TextBlock x:Name="AppStatus" DockPanel.Dock="Bottom" Foreground="{DynamicResource CriticalBrush}" FontSize="14" TextWrapping="Wrap" Visibility="Collapsed"/>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <WrapPanel x:Name="AppTiles">
+                                <Button x:Name="AddAppTile" Content="+" Width="37" Height="37" Padding="0" Margin="0,0,6,6" FontSize="19"
+                                        Click="OnApps" AutomationProperties.Name="Add or organize quick apps" ToolTip="Add or organize quick apps"/>
+                            </WrapPanel>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+                <Border x:Name="DatesCard" Style="{StaticResource Module}">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,7">
+                            <Button DockPanel.Dock="Right" Content="+" Click="OnAddDate" Style="{StaticResource SmallButton}" AutomationProperties.Name="Add a date"/>
+                            <TextBlock Text="Dates" Style="{StaticResource Heading}"/>
+                        </DockPanel>
+                        <Button DockPanel.Dock="Bottom" Content="Manage dates" HorizontalAlignment="Left" Style="{StaticResource SmallButton}" Margin="0,6,0,0" Click="OnManageDates"/>
+                        <TextBlock x:Name="DatesEmpty" Text="Add a date or reminder." Foreground="{DynamicResource MutedBrush}" FontSize="14" VerticalAlignment="Center"/>
+                        <ScrollViewer x:Name="DatesScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed">
+                            <StackPanel x:Name="DateRows"/>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+                <Border x:Name="TimerCard" Style="{StaticResource Module}">
+                    <Grid IsKeyboardFocusWithinChanged="OnTimerFocusChanged">
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <TextBlock Text="Timer" Style="{StaticResource Heading}"/>
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition/><ColumnDefinition Width="30"/></Grid.ColumnDefinitions>
+                            <Button Content="&#xE76B;" FontFamily="Segoe MDL2 Assets" FontSize="15" Height="32" Padding="0" Background="Transparent"
+                                    Click="OnPreviousTemplate" ToolTip="Previous timer template" AutomationProperties.Name="Previous timer template"/>
+                            <Button Grid.Column="1" x:Name="TimeButton" Padding="0" Background="Transparent" Click="OnEditTime"
+                                    ToolTip="Click to edit this timer template" AutomationProperties.Name="Edit timer duration" HorizontalContentAlignment="Stretch">
+                                <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
+                                    <TextBlock x:Name="Countdown" FontSize="46" FontWeight="Bold" Typography.NumeralAlignment="Tabular"/>
+                                </Viewbox>
+                            </Button>
+                            <TextBox x:Name="TimeInput" Grid.Column="1" Visibility="Collapsed" VerticalAlignment="Center" FontSize="24"
+                                     FontWeight="SemiBold" TextAlignment="Center" Background="{DynamicResource PanelBrush}" MaxLength="10"
+                                     ToolTip="Enter minutes or minutes:seconds" AutomationProperties.Name="Timer duration in minutes or minutes and seconds"
+                                     PreviewKeyDown="OnTimeInputKey"/>
+                            <Button Grid.Column="2" Content="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="15" Height="32" Padding="0" Background="Transparent"
+                                    Click="OnNextTemplate" ToolTip="Next timer template" AutomationProperties.Name="Next timer template"/>
+                        </Grid>
+                        <TextBlock Grid.Row="2" x:Name="TimerHint" HorizontalAlignment="Center" Style="{StaticResource Secondary}" Margin="0,0,0,4"/>
+                        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Button x:Name="TimerAction" Content="Start" Padding="14,5" FontSize="14" Click="OnTimerAction"/>
+                            <Button x:Name="ResetTimerButton" Content="Reset" Margin="6,0,0,0" Padding="10,5" FontSize="14" Click="OnResetTimer"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Border x:Name="NotesCard" Style="{StaticResource Module}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="Notes" Style="{StaticResource Heading}" Margin="0,0,0,7"/>
+                        <Border BorderBrush="{DynamicResource TrackBrush}" BorderThickness="0,0,0,1">
+                            <TextBox x:Name="Notes" Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True"
+                                     TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
+                                     AutomationProperties.Name="Notes scratchpad" PreviewMouseLeftButtonDown="OnNotesClick"/>
+                        </Border>
+                    </DockPanel>
+                </Border>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

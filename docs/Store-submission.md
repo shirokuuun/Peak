@@ -12,9 +12,9 @@ Package publisher: `CN=1A8E4068-1357-4BD8-8811-797CDAFAA54F`
 
 Open the current draft → Packages and upload:
 
-`D:\Languages\codex\notch\artifacts\store\Peak-1.0.4.0-Windows-x64-Store.msix`
+`D:\Languages\codex\notch\artifacts\store\Peak-1.0.5.0-Windows-x64-Store.msix`
 
-Microsoft Store is at **1.0.3**, as confirmed in Partner Center. The next submission is **1.0.4**, including all current **development 1.0.6** features: curved screen attachment and the VS Code activity fix. The local 1.0.5 candidate was a numbering mistake and is withdrawn. Not yet released on Microsoft Store. The Store and development version numbers advance independently; see [Store verification](Store-verification.md) for the exact source snapshot.
+The new submission is **1.0.5** (package **1.0.5.0**), containing **development 1.0.7**: hover without Alt, click-to-fade, a 2.5-second wait after the cursor leaves, and only Always / When active presence choices. A Microsoft Store-signed **1.0.4.0** installation was verified on November 5, 2026; this supersedes the older notes that treated 1.0.4 as unsubmitted. The earlier, withdrawn local 1.0.5 candidate was never uploaded and remains archived. This new package has not been uploaded or released. Development stays at **1.0.7**; Store and development versions advance independently. See [Store verification](Store-verification.md).
 
 This x64 package includes the runtime, Claude/task bridge, policy bundle 1.1, licenses, Start-menu assets, notification registration and an optional Windows startup task. It starts with providers and startup disabled. It is intentionally unsigned for Partner Center ingestion. Microsoft signs Store-distributed MSIX packages after certification. Do not offer this unsigned upload as a public website download.
 
@@ -40,7 +40,7 @@ Peak puts AI subscription usage and Codex task activity in a compact Windows not
 
 See reported 5-hour and weekly usage windows, reset countdowns and the freshness of your last reading. Follow Codex task activity and observed requests for attention, with details kept in the provider itself. Missing or stale readings remain clearly labeled rather than being shown as zero usage.
 
-Choose a floating Dynamic Island or a Fixed Notch with curved shoulders joined to the screen's top edge. Both open smoothly without an outer outline. Customize the color, choose when Peak stays visible, keep it out of the way in fullscreen, and bring it back with a tray menu or keyboard shortcut. Optional usage and task alerts help you notice the updates you select.
+Choose a floating Dynamic Island or a Fixed Notch with a flat top against the screen edge and rounded lower corners. Hover to open details without holding a key. Click the header to fade Peak and work underneath; it returns after the pointer has stayed away for 2.5 seconds. Customize the color, choose Always or When active, control fullscreen behavior, and bring Peak back immediately with a tray menu or keyboard shortcut. Optional usage and task alerts help you notice the updates you select.
 
 Connection setup checks your installed Windows CLIs and reuses compatible existing logins. If a CLI is missing, Peak offers its official installer; provider sign-in happens in the provider's own terminal or browser. Codex hook observations require your separate review and trust in Codex. Peak never approves tools or runs model prompts on your behalf.
 
@@ -62,6 +62,7 @@ Keep AI subscription limits and Codex task activity in view with a compact Windo
 - Codex task activity with observed attention states and freshness indicators
 - Guided Windows CLI connection setup and an automatic Claude usage bridge
 - Dynamic Island or a Fixed Notch with curved screen attachment and smooth opening
+- Hover-to-open and click-to-fade, with a 2.5-second wait after moving away
 - Configurable appearance, visibility, fullscreen behavior and reveal shortcut
 - Optional usage, reset and Codex task notifications
 - Local observations, explicit provider consent and protected restoration information
@@ -73,7 +74,7 @@ AI usage; usage limits; Codex; Claude Code; desktop utility; subscription monito
 
 ### What's new
 
-Fixed Notch now curves into the screen's top edge, with matching expanded and settings previews. Transparent space around the curves lets clicks pass through. Includes improved detection of ongoing Codex work in VS Code, including long tasks and partial log writes, while preserving completion, cancellation and pending-question states.
+Hover over Peak to open details without holding Alt. Click the header to fade Peak and work underneath. It stays aside while your pointer remains near the covered area and returns after 2.5 continuous seconds away; returning sooner restarts the wait. Presence settings now offer only Always and When active, with Always as the default. Existing On hover preferences move to Always. The reveal shortcut and tray menu bring Peak back immediately.
 
 ### Listing graphics
 
@@ -110,8 +111,8 @@ Reference: [Microsoft Store policies](https://learn.microsoft.com/en-us/windows/
 ## Rebuild
 
 ```powershell
-./scripts/publish.ps1 -PublicRelease -StoreBuild -OutputDirectory dist/store/Peak-1.0.4
-./scripts/package-store.ps1 -Published dist/store/Peak-1.0.4
+./scripts/publish.ps1 -PublicRelease -StoreBuild -OutputDirectory dist/store/Peak-1.0.5
+./scripts/package-store.ps1 -Published dist/store/Peak-1.0.5
 ```
 
 The development version remains in `src/UsageNotch.App/UsageNotch.App.csproj`. Choose the next Store version in `store/AppxManifest.xml` from the actual Partner Center submission history, keeping its fourth component zero. Generating a local package does not count as a Store release. If the same version has not been uploaded, rebuild it with `package-store.ps1 -ReplaceUnsubmitted`; the previous candidate is archived automatically. Once a version has been uploaded, advance the version for a new package as required by Partner Center.

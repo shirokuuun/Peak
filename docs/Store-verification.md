@@ -1,6 +1,28 @@
 # Peak Store candidate verification
 
-## Current 1.0.4 candidate
+## Current 1.0.5 candidate — development 1.0.7
+
+Checked November 5, 2026 (Asia/Manila). Prepared for Partner Center upload; not uploaded, certified or released.
+
+Windows reported the installed `neorangel.Peak-AIUsageLimitsActivity` package as version `1.0.4.0`, signature kind `Store`, with development mode disabled. The next package is therefore `1.0.5.0`. This supersedes the older notes that treated 1.0.4 as unsubmitted. The earlier withdrawn local 1.0.5 candidate remains archived and was never uploaded.
+
+Candidate: `Peak-1.0.5.0-Windows-x64-Store.msix`, 119,317,243 bytes.
+
+SHA-256: `3909246aa4256b6e0c1204f042f032312af559ca6d6039d620d0827d238c35af`
+
+- Both development and Store configurations passed all 216 tests without skips. Release builds and the self-contained Store publication completed without warnings or errors.
+- The source development version and development launch shortcuts remain 1.0.7. The Store manifest is 1.0.5.0; all eight app/bridge project binaries report product version 1.0.5. Core reports Store flavor and assembly version 1.0.5.0, with identical Core bytes in the app and bridge.
+- Store build metadata records development 1.0.7, including hover without Alt, click-to-fade, the continuous 2.5-second exit delay, Always / When active choices, and migration from the removed On hover choice.
+- MakeAppx semantically validated the manifest and created the package successfully. MakePri indexed all 11 resource candidates and validated the manifest logo keys. The finished MSIX has the reserved identity, publisher, x64 architecture and 1.0.5.0 version.
+- All 700 payload files match their staged bytes, including nine license files. The package contains no personal settings, credentials, observation logs, debug symbols or signing keys. It is unsigned for Partner Center ingestion; metadata and the checksum sidecar match the final SHA-256.
+- Offscreen renders using the published Store assemblies verified Presence, Out of the way and About. Presence has exactly Always / When active, saved Hover selects Always, and About reads `Peak 1.0.5 · Microsoft Store`. The renders were visually inspected under `.research/store-preview-1.0.5` without starting providers or changing user preferences.
+- Existing 1.0.4.0 and 1.0.3.0 package checksums remain unchanged. Their original files are retained. The running development build and provider configuration were not changed.
+
+Upload: `artifacts/store/Peak-1.0.5.0-Windows-x64-Store.msix`. Store build: `dist/store/Peak-1.0.5`. Detailed checks: `artifacts/store/Peak-1.0.5.0-validation.json`.
+
+Windows App Certification Kit, fresh install/update/uninstall, live provider sign-in and notification delivery were not repeated for this candidate. The existing clean-machine certification checks below still apply before release.
+
+## Previous 1.0.4 candidate
 
 Checked November 2, 2026 (Asia/Manila).
 
@@ -22,11 +44,11 @@ Upload artifact: `artifacts/store/Peak-1.0.4.0-Windows-x64-Store.msix`. Store bu
 
 This candidate has not been uploaded, certified or signed by Microsoft. Windows App Certification Kit and clean-machine install/update/uninstall and live-provider checks were not repeated.
 
-## Withdrawn local 1.0.5 candidate
+## Earlier withdrawn local 1.0.5 candidate
 
 Checked November 2, 2026 (Asia/Manila).
 
-Withdrawn before upload: this number was chosen from a locally generated candidate rather than the actual Store version. Microsoft Store remains at 1.0.3; use the rebuilt 1.0.4 package described above. This historical local build included the latest development 1.0.6 features. Source commit: `e608458fee5881f1d03e3d3f50936f7607be5060`.
+Withdrawn before upload: this number was chosen from a locally generated candidate rather than the actual Store version at that time, when Store was at 1.0.3. This historical local build included development 1.0.6. Source commit: `e608458fee5881f1d03e3d3f50936f7607be5060`. It is separate from the new November 5, 2026 1.0.5 candidate, which contains development 1.0.7 and follows an observed Store-signed 1.0.4 installation.
 
 Candidate: `Peak-1.0.5.0-Windows-x64-Store.msix`, 119,315,850 bytes.
 

@@ -55,7 +55,7 @@ public sealed class LocalDataCleanup
     public void DeleteAllLocalData()
     {
         ClearObservations(); RemoveBridgeFiles();
-        foreach (var name in new[] { "settings.json", "license.dat" }) DeleteFile(Path.Combine(Root, name));
+        foreach (var name in new[] { "settings.json", "daily-state.json", "license.dat" }) DeleteFile(Path.Combine(Root, name));
         if (Directory.Exists(Root) && !Directory.EnumerateFileSystemEntries(Root).Any()) Directory.Delete(Root);
     }
 

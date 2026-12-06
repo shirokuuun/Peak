@@ -5,10 +5,12 @@ public readonly record struct NotchPresentation(bool Visible, double Opacity, bo
 public static class NotchPresence
 {
     public static NotchPresentation Evaluate(AppSettings settings, TaskActivitySummary activity, DateTimeOffset now,
-        bool pointerOver, bool fullscreen, bool pinned = false, bool manuallyHidden = false, bool altPeek = false)
+        bool pointerOver, bool fullscreen, bool pinned = false, bool manuallyHidden = false, bool steppedAside = false,
+        bool dailyActive = false, bool dailyAlert = false, bool covered = false)
     {
         if (manuallyHidden) return new(false, 1, settings.ClickThrough);
-        if (pinned) return new(true, 1, false);
+        if (pinned && !steppedAside) return new(true, 1, false);
+        if (covered) return new(false, 0, true);
         var age = Math.Max(0, (now - (activity.Task?.ObservedAt ?? now)).TotalSeconds);
         var attention = activity.Kind == IslandActivityKind.Attention && activity.Task is not null && age <= 300 &&
             (settings.AttentionMode switch
@@ -18,10 +20,10 @@ public static class NotchPresence
                 _ => true
             });
         var active = activity.Task is not null && (activity.Kind is IslandActivityKind.Working or IslandActivityKind.Finished or IslandActivityKind.Interrupted);
-        var visible = attention || (altPeek && pointerOver) || (settings.PresenceMode switch
+        var hoverReveal = pointerOver && !steppedAside;
+        var visible = attention || dailyAlert || hoverReveal || (settings.PresenceMode switch
         {
-            "Active" => active,
-            "Hover" => pointerOver,
+            "Active" => active || dailyActive,
             _ => true
         });
         if (fullscreen)
@@ -29,15 +31,13 @@ public static class NotchPresence
             visible = settings.EffectiveFullscreenMode switch
             {
                 "Hidden" => false,
-                "Alerts" => attention || (active && (activity.Kind is IslandActivityKind.Finished or IslandActivityKind.Interrupted) && age < 8),
+                "Alerts" => attention || dailyAlert || (active && (activity.Kind is IslandActivityKind.Finished or IslandActivityKind.Interrupted) && age < 8),
                 _ => visible
             };
         }
-        // Attention controls visibility; it must still honor the user's pointer-fading preference.
-        // Hover-only presence remains interactive, and pinned details and Alt peek stay readable.
-        var faded = visible && settings.FadeUnderPointer && settings.PresenceMode != "Hover" && pointerOver && !altPeek;
-        return new(visible, faded ? Math.Clamp(settings.PointerOpacityPercent, 0, 100) / 100d : 1,
-            faded || settings.ClickThrough && !altPeek);
+        // Hover is always readable. Only an explicit dismissal steps aside, including for alerts.
+        return new(visible, steppedAside ? Math.Clamp(settings.PointerOpacityPercent, 0, 100) / 100d : 1,
+            steppedAside || settings.ClickThrough && !hoverReveal);
     }
     public static string ShortcutLabel(string shortcut) => shortcut switch
     {

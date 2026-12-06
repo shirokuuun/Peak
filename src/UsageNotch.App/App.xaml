@@ -1,13 +1,14 @@
 <Application x:Class="UsageNotch.App.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:UsageNotch.App"
              ShutdownMode="OnExplicitShutdown">
     <Application.Resources>
-        <FontFamily x:Key="PeakFont">pack://application:,,,/Peak;component/Assets/Fonts/#Inter</FontFamily>
+        <x:Static x:Key="PeakFont" Member="local:App.TextFont"/>
         <Style x:Key="PeakWindowStyle" TargetType="Window">
             <Setter Property="FontFamily" Value="{StaticResource PeakFont}"/>
-            <Setter Property="FontWeight" Value="Medium"/>
-            <Setter Property="TextOptions.TextFormattingMode" Value="Display"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="TextOptions.TextFormattingMode" Value="Ideal"/>
         </Style>
         <Style x:Key="OptionalText" TargetType="TextBlock">
             <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers>

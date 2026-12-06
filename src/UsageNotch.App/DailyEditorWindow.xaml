@@ -1,0 +1,32 @@
+<Window x:Class="UsageNotch.App.DailyEditorWindow" x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        Foreground="{DynamicResource TextBrush}" Style="{StaticResource PeakWindowStyle}" FontSize="14"
+        ShowInTaskbar="False" ResizeMode="NoResize" SizeToContent="Height" WindowStartupLocation="CenterOwner">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="SettingsStyles.xaml"/></ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+    <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="16">
+        <DockPanel>
+            <Grid DockPanel.Dock="Top" Margin="20,12,12,8" Background="Transparent" MouseLeftButtonDown="OnDragHeader">
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="23" FontWeight="Bold" VerticalAlignment="Center"/>
+                <Button Grid.Column="1" Content="&#xE711;" FontFamily="Segoe MDL2 Assets" Width="32" Height="32" Padding="0" Background="Transparent"
+                        ToolTip="Close" AutomationProperties.Name="Close dialog" Click="OnClose"/>
+            </Grid>
+            <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="18,12">
+                <StackPanel>
+                    <TextBlock x:Name="ErrorMessage" Foreground="{StaticResource CriticalBrush}" TextWrapping="Wrap" Visibility="Collapsed"
+                               AutomationProperties.LiveSetting="Polite" Margin="0,0,0,8"/>
+                    <StackPanel x:Name="Actions" Orientation="Horizontal" HorizontalAlignment="Right"/>
+                </StackPanel>
+            </Border>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="16,6,16,4">
+                <StackPanel x:Name="Body"/>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+</Window>

@@ -26,21 +26,22 @@ public sealed class WindowPlatformService : IDisposable
         };
         HotkeyAvailable = RegisterHotKey(_handle, HotkeyId, modifiers, key);
     }
-    public bool IsPointerOver()
+    public bool IsPointerOver() => IsPointerOver(null, true);
+    public bool IsPointerOver(System.Windows.Rect bounds) => IsPointerOver(bounds, false);
+    private bool IsPointerOver(System.Windows.Rect? customBounds, bool useGeometry)
     {
         if (_handle == IntPtr.Zero || !GetCursorPos(out var point) || !GetWindowRect(_handle, out var rect)) return false;
-        if (_interactionBounds is { } bounds)
+        if ((customBounds ?? _interactionBounds) is { } bounds)
         {
             var scale = GetDpiForWindow(_handle) / 96d;
             if (scale <= 0) scale = 1;
             var local = new System.Windows.Point((point.X - rect.Left) / scale, (point.Y - rect.Top) / scale);
-            return bounds.Contains(local) && (_interactionGeometry?.FillContains(local) ?? true);
+            return bounds.Contains(local) && (!useGeometry || (_interactionGeometry?.FillContains(local) ?? true));
         }
         return point.X >= rect.Left && point.X < rect.Right && point.Y >= rect.Top && point.Y < rect.Bottom;
     }
     public void SetInteractionBounds(System.Windows.Rect bounds, Geometry? geometry = null)
     { _interactionBounds = bounds; _interactionGeometry = geometry; }
-    public static bool AltHeld => (GetAsyncKeyState(0x12) & 0x8000) != 0;
     public bool SetCaptureExclusion(bool enabled) => _handle != IntPtr.Zero && SetWindowDisplayAffinity(_handle, enabled ? 0x11u : 0u);
     public event EventHandler? HotkeyPressed;
     public event EventHandler? DisplayChanged;
@@ -57,6 +58,14 @@ public sealed class WindowPlatformService : IDisposable
     public static IReadOnlyList<string> MonitorNames => ["Primary", .. Forms.Screen.AllScreens.Select(s => s.DeviceName)];
     private static Forms.Screen? Screen(string device) => device == "Primary" ? Forms.Screen.PrimaryScreen :
         Forms.Screen.AllScreens.FirstOrDefault(s => s.DeviceName == device) ?? Forms.Screen.PrimaryScreen;
+
+    public (double Width, double Height) AvailableSize(string monitor, bool attached, int offset)
+    {
+        if (Screen(monitor) is not { } screen) return (1920, 1080);
+        var scale = _handle == IntPtr.Zero ? 1 : Math.Max(1, GetDpiForWindow(_handle) / 96d);
+        var bounds = attached ? screen.Bounds : screen.WorkingArea;
+        return (bounds.Width / scale, Math.Max(42, bounds.Height / scale - (attached ? 0 : offset)));
+    }
 
     public void PositionAtTopCenter(int offset, string monitor = "Primary", bool attachedToTop = false)
     {
@@ -79,16 +88,27 @@ public sealed class WindowPlatformService : IDisposable
         _clickThrough = enabled;
     }
 
-    public bool IsForegroundFullscreenOnSelectedMonitor(string monitor)
+    public (bool Fullscreen, bool Overlaps) ForegroundCoverage(string monitor, System.Windows.Rect surface)
     {
         var foreground = GetForegroundWindow();
-        if (foreground == IntPtr.Zero || foreground == _handle || foreground == GetShellWindow() ||
-            !GetWindowRect(foreground, out var rect) || Screen(monitor) is not { } screen) return false;
+        if (_handle == IntPtr.Zero || foreground == IntPtr.Zero || foreground == _handle || foreground == GetShellWindow())
+            return default;
+        GetWindowThreadProcessId(foreground, out var processId);
+        if (processId == Environment.ProcessId || IsIconic(foreground) || !IsWindowVisible(foreground)) return default;
         var className = new System.Text.StringBuilder(256);
         GetClassName(foreground, className, className.Capacity);
-        if (className.ToString() is "WorkerW" or "Progman" or "Shell_TrayWnd") return false;
-        var bounds = screen.Bounds;
-        return rect.Left <= bounds.Left && rect.Top <= bounds.Top && rect.Right >= bounds.Right && rect.Bottom >= bounds.Bottom;
+        if (className.ToString() is "WorkerW" or "Progman" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd") return default;
+        // Use the visible frame, excluding the invisible resize border around ordinary windows.
+        if (DwmGetWindowAttribute(foreground, 9, out var frame, Marshal.SizeOf<Rect>()) != 0 &&
+            !GetWindowRect(foreground, out frame)) return default;
+        if (!GetWindowRect(_handle, out var host) || Screen(monitor) is not { } screen) return default;
+        var monitorBounds = screen.Bounds;
+        var fullscreen = frame.Left <= monitorBounds.Left && frame.Top <= monitorBounds.Top &&
+            frame.Right >= monitorBounds.Right && frame.Bottom >= monitorBounds.Bottom;
+        var scale = GetDpiForWindow(_handle) / 96d;
+        var overlaps = frame.Right > host.Left + surface.Left * scale && frame.Left < host.Left + surface.Right * scale &&
+            frame.Bottom > host.Top + surface.Top * scale && frame.Top < host.Top + surface.Bottom * scale;
+        return (fullscreen, overlaps);
     }
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -107,7 +127,6 @@ public sealed class WindowPlatformService : IDisposable
     [StructLayout(LayoutKind.Sequential)] private struct Rect { public int Left, Top, Right, Bottom; }
     [StructLayout(LayoutKind.Sequential)] private struct CursorPoint { public int X, Y; }
     [DllImport("user32.dll")] private static extern bool GetCursorPos(out CursorPoint point);
-    [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
     [DllImport("user32.dll", SetLastError = true)] private static extern bool SetWindowDisplayAffinity(IntPtr hwnd, uint affinity);
     [DllImport("user32.dll")] private static extern bool RegisterHotKey(IntPtr hwnd, int id, int modifiers, int key);
     [DllImport("user32.dll")] private static extern bool UnregisterHotKey(IntPtr hwnd, int id);
@@ -115,6 +134,10 @@ public sealed class WindowPlatformService : IDisposable
     [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
     [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] private static extern IntPtr GetShellWindow();
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
+    [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr hwnd);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
+    [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hwnd, uint attribute, out Rect value, int size);
     [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out Rect rect);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd, System.Text.StringBuilder name, int maximum);
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr(IntPtr hwnd, int index);

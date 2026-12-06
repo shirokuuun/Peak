@@ -10,8 +10,7 @@ namespace UsageNotch.App;
 public sealed class NotchSurface : Decorator
 {
     public const double ContentWidth = NotchLayout.HostWidth;
-    public const double AttachmentRadius = 14;
-    public const double HostWidth = ContentWidth + AttachmentRadius * 2;
+    public const double HostWidth = ContentWidth;
     public const double HostHeight = NotchLayout.HostHeight;
 
     public static readonly DependencyProperty BackgroundProperty = DependencyProperty.Register(nameof(Background),
@@ -27,17 +26,7 @@ public sealed class NotchSurface : Decorator
     public double SurfaceHeight { get => (double)GetValue(SurfaceHeightProperty); set => SetValue(SurfaceHeightProperty, value); }
     public bool AttachedToTop { get => (bool)GetValue(AttachedToTopProperty); set => SetValue(AttachedToTopProperty, value); }
     private double LayoutWidth => double.IsNaN(Width) ? ActualWidth > 0 ? ActualWidth : HostWidth : Width;
-    public Rect BodyBounds => new(Math.Max(0, (LayoutWidth - SurfaceWidth) / 2), 0, Math.Max(0, SurfaceWidth), Math.Max(0, SurfaceHeight));
-    private double ShoulderRadius => AttachedToTop ? Math.Min(AttachmentRadius, Math.Min(BodyBounds.Left, SurfaceHeight / 2)) : 0;
-    public Rect SurfaceBounds
-    {
-        get
-        {
-            var body = BodyBounds;
-            var shoulder = ShoulderRadius;
-            return new(body.Left - shoulder, 0, body.Width + shoulder * 2, body.Height);
-        }
-    }
+    public Rect SurfaceBounds => new(Math.Max(0, (LayoutWidth - SurfaceWidth) / 2), 0, Math.Max(0, SurfaceWidth), Math.Max(0, SurfaceHeight));
     public event EventHandler? ShapeChanged;
 
     public NotchSurface() => UpdateShape();
@@ -54,35 +43,27 @@ public sealed class NotchSurface : Decorator
     private static void OnShapeChanged(DependencyObject target, DependencyPropertyChangedEventArgs args) => ((NotchSurface)target).UpdateShape();
     private void UpdateShape()
     {
-        var bounds = BodyBounds;
-        var radius = Math.Min(24, bounds.Height / 2);
-        Geometry geometry;
-        if (!AttachedToTop) geometry = new RectangleGeometry(bounds, radius, radius);
-        else
-        {
-            var path = new StreamGeometry();
-            using (var draw = path.Open())
-            {
-                // Concave shoulders flare out along the screen edge and turn into
-                // the straight sides without narrowing the notch's content area.
-                var shoulder = ShoulderRadius;
-                var tangent = shoulder * .5522847498307936;
-                draw.BeginFigure(new(bounds.Left - shoulder, 0), true, true);
-                draw.LineTo(new(bounds.Right + shoulder, 0), true, false);
-                draw.BezierTo(new(bounds.Right + shoulder - tangent, 0),
-                    new(bounds.Right, shoulder - tangent), new(bounds.Right, shoulder), true, false);
-                draw.LineTo(new(bounds.Right, bounds.Bottom - radius), true, false);
-                draw.QuadraticBezierTo(bounds.BottomRight, new(bounds.Right - radius, bounds.Bottom), true, false);
-                draw.LineTo(new(bounds.Left + radius, bounds.Bottom), true, false);
-                draw.QuadraticBezierTo(bounds.BottomLeft, new(bounds.Left, bounds.Bottom - radius), true, false);
-                draw.LineTo(new(bounds.Left, shoulder), true, false);
-                draw.BezierTo(new(bounds.Left, shoulder - tangent),
-                    new(bounds.Left - shoulder + tangent, 0), new(bounds.Left - shoulder, 0), true, false);
-            }
-            geometry = path;
-        }
+        var bounds = SurfaceBounds;
+        var radius = Math.Min(AttachedToTop ? 18 : 24, Math.Min(bounds.Width, bounds.Height) / 2);
+        Geometry geometry = AttachedToTop && radius > 0
+            ? CreateAttachedShape(bounds, radius)
+            : new RectangleGeometry(bounds, radius, radius);
         geometry.Freeze();
         Clip = geometry;
         ShapeChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private static Geometry CreateAttachedShape(Rect bounds, double radius)
+    {
+        var shape = new StreamGeometry();
+        using var path = shape.Open();
+        var corner = new Size(radius, radius);
+        path.BeginFigure(bounds.TopLeft, true, true);
+        path.LineTo(bounds.TopRight, true, false);
+        path.LineTo(new(bounds.Right, bounds.Bottom - radius), true, false);
+        path.ArcTo(new(bounds.Right - radius, bounds.Bottom), corner, 0, false, SweepDirection.Clockwise, true, true);
+        path.LineTo(new(bounds.Left + radius, bounds.Bottom), true, false);
+        path.ArcTo(new(bounds.Left, bounds.Bottom - radius), corner, 0, false, SweepDirection.Clockwise, true, true);
+        return shape;
     }
 }

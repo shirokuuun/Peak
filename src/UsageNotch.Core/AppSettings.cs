@@ -4,6 +4,22 @@ namespace UsageNotch.Core;
 
 public sealed record AppSettings
 {
+    public PeakMode? Mode { get; init; }
+    public string DailySectionOrder { get; init; } = string.Join(",", DailyLayout.DefaultSections());
+    [JsonIgnore]
+    public DailySection[] DailySections
+    {
+        get
+        {
+            var sections = new List<DailySection>();
+            foreach (var name in (DailySectionOrder ?? string.Join(",", DailyLayout.DefaultSections())).Split(','))
+                if (Enum.TryParse<DailySection>(name, out var section) && Enum.IsDefined(section) && !sections.Contains(section))
+                    sections.Add(section);
+            return sections.ToArray();
+        }
+        init => DailySectionOrder = string.Join(",", (value ?? DailyLayout.DefaultSections()).Where(section => Enum.IsDefined(section)).Distinct());
+    }
+    public bool DailyNotificationsEnabled { get; init; } = true;
     public const int DefaultTopOffset = 12;
     public bool CodexEnabled { get; init; }
     public bool ClaudeEnabled { get; init; }
@@ -24,6 +40,7 @@ public sealed record AppSettings
     public string? FullscreenMode { get; init; }
     public string AttentionMode { get; init; } = "UntilCleared";
     public int AttentionDurationSeconds { get; init; } = 30;
+    // Preserve this preference for older builds; this version fades only after a click.
     public bool FadeUnderPointer { get; init; }
     public int PointerOpacityPercent { get; init; }
     public string FadeSpeed { get; init; } = "Quick";
@@ -42,12 +59,14 @@ public sealed record AppSettings
         var warning = Math.Clamp(WarningThreshold, 1, 98);
         return this with
         {
+            Mode = Mode == PeakMode.Work ? PeakMode.Work : PeakMode.Daily,
+            DailySections = DailySections,
             RefreshIntervalSeconds = Math.Clamp(RefreshIntervalSeconds, 30, 600),
             WarningThreshold = warning,
             CriticalThreshold = Math.Clamp(CriticalThreshold, warning + 1, 100),
             TopOffset = Math.Clamp(TopOffset, 0, 200),
             NotchStyle = NotchStyle == "FixedNotch" ? "FixedNotch" : "DynamicIsland",
-            PresenceMode = PresenceMode is "Active" or "Hover" ? PresenceMode : "Always",
+            PresenceMode = PresenceMode == "Active" ? "Active" : "Always",
             FullscreenMode = EffectiveFullscreenMode,
             AutoHideFullscreen = EffectiveFullscreenMode != "Visible",
             AttentionMode = AttentionMode is "Brief" or "Remind" ? AttentionMode : "UntilCleared",

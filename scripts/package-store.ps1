@@ -16,7 +16,7 @@ foreach ($peakFile in @('Peak.exe', 'Peak.dll', 'coreclr.dll', 'PresentationFram
 $peakItems = @(Get-Item -LiteralPath $peakPublished) + @(Get-ChildItem -LiteralPath $peakPublished -Recurse -Force)
 if ($peakItems | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint }) { throw 'Linked package files are not allowed.' }
 foreach ($peakFile in $peakItems | Where-Object { -not $_.PSIsContainer }) {
-    if ($peakFile.Name -in 'commercial.json', 'license.dat', 'settings.json', 'auth.json', 'setup.json', 'integrations.json' -or
+    if ($peakFile.Name -in 'commercial.json', 'license.dat', 'settings.json', 'daily-state.json', 'auth.json', 'setup.json', 'integrations.json' -or
         $peakFile.Extension -in '.pfx', '.key', '.pem', '.pdb', '.jsonl', '.log') { throw "Private or debug file in publish directory: $($peakFile.Name)" }
 }
 if (-not $MakeAppx) {

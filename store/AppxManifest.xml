@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
          xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:uap7="http://schemas.microsoft.com/appx/manifest/uap/windows10/7"
          xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
          xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
          xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
          xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-         IgnorableNamespaces="uap uap10 desktop com rescap">
+         IgnorableNamespaces="uap uap7 uap10 desktop com rescap">
   <Identity Name="neorangel.Peak-AIUsageLimitsActivity"
             Publisher="CN=1A8E4068-1357-4BD8-8811-797CDAFAA54F"
-            Version="1.0.4.0" ProcessorArchitecture="x64" />
+            Version="1.0.5.0" ProcessorArchitecture="x64" />
   <Properties>
     <DisplayName>Peak - AI Usage Limits &amp; Activity</DisplayName>
     <PublisherDisplayName>neorangel</PublisherDisplayName>
@@ -21,8 +22,8 @@
   <Applications>
     <Application Id="Peak" Executable="Peak.exe"
                  uap10:RuntimeBehavior="packagedClassicApp" uap10:TrustLevel="mediumIL">
-      <uap:VisualElements DisplayName="Peak - AI Usage Limits &amp; Activity"
-                          Description="Local AI subscription usage limits and Codex task activity at a glance."
+      <uap:VisualElements DisplayName="Peak - Windows Notch"
+                          Description="Music, apps, reminders, timers, notes and AI work at a glance."
                           Square150x150Logo="Assets\Square150x150Logo.png"
                           Square44x44Logo="Assets\Square44x44Logo.png" BackgroundColor="transparent">
         <uap:DefaultTile ShortName="Peak" />
@@ -44,5 +45,8 @@
       </Extensions>
     </Application>
   </Applications>
-  <Capabilities><rescap:Capability Name="runFullTrust" /></Capabilities>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+    <uap7:Capability Name="globalMediaControl" />
+  </Capabilities>
 </Package>
