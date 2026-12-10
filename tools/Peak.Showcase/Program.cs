@@ -125,13 +125,11 @@ internal static class Program
     private static BitmapSource SettingsCapture()
     {
         ApplyTheme("Dark");
-        var window = new SettingsWindow(new AppSettings { Theme="Dark", ProviderConsentVersion=1 }, demo:true);
-        ((RadioButton)window.FindName("NavPresence")).IsChecked = true;
-        var root = (FrameworkElement)window.Content; window.Content = null;
-        root.Resources.MergedDictionaries.Add(window.Resources);
-        var canvas = new Border { Background=Hex("#151515"), Child=root };
-        System.Windows.Documents.TextElement.SetForeground(canvas, Brushes.White);
-        return Render(canvas, 880, 720, 3);
+        var panel = new SettingsPanel(new AppSettings { Theme="Dark", ProviderConsentVersion=1 }, demo:true);
+        ((RadioButton)panel.FindName("NavPresence")).IsChecked = true;
+        var surface = new NotchSurface { Width=720, Height=438, SurfaceWidth=720, SurfaceHeight=438,
+            AttachedToTop=true, Background=Hex("#090909"), Child=panel };
+        return Render(surface, 720, 438, 3);
     }
     private static void ApplyTheme(string theme) => typeof(MainWindow).Assembly.GetType("UsageNotch.App.ThemeService")!.GetMethod("Apply", BindingFlags.Public | BindingFlags.Static)!.Invoke(null, [new AppSettings { Theme=theme }]);
     private static ProviderUsage Usage(string id, string plan, double used, double weekly)

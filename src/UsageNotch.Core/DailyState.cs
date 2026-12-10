@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace UsageNotch.Core;
 
 public enum PeakMode { Work, Daily }
-public enum DailySection { Music, Apps, Timer, Dates, Notes }
+public enum DailySection { Music, Apps, Timer, Dates, Notes, Basketball }
 public enum AppTargetKind { Installed, File }
 public enum DateRepeat { None, Daily, Weekly, Monthly, Yearly }
 
@@ -178,7 +178,7 @@ public readonly record struct DailyLayout(double Width, int Rows, double CardHei
     public const double ScrollbarWidth = 4;
     public double ContentWidth => Math.Max(1, Width - 2 * Inset - (Scroll ? ScrollbarWidth : 0));
 
-    public static DailySection[] DefaultSections() => [DailySection.Music, DailySection.Apps, DailySection.Dates, DailySection.Timer];
+    public static DailySection[] DefaultSections() => [DailySection.Music, DailySection.Apps, DailySection.Dates, DailySection.Timer, DailySection.Basketball];
 
     public static double SectionWidth(DailySection section) => section switch
     {

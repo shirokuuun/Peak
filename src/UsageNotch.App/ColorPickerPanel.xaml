@@ -1,16 +1,12 @@
-<Window x:Class="UsageNotch.App.ColorPickerWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Peak color" Icon="Assets/Notch.ico" Width="410" Height="750"
-        WindowStartupLocation="CenterOwner" ResizeMode="NoResize" Topmost="True"
-        Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextBrush}"
-        Style="{StaticResource PeakWindowStyle}">
-    <Window.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="SettingsStyles.xaml"/></ResourceDictionary.MergedDictionaries></ResourceDictionary></Window.Resources>
-    <Grid Margin="22">
+<UserControl x:Class="UsageNotch.App.ColorPickerPanel"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        FontFamily="{StaticResource PeakFont}" FontWeight="SemiBold" FontSize="14" Foreground="#F3F3F3">
+    <UserControl.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="SettingsStyles.xaml"/></ResourceDictionary.MergedDictionaries></ResourceDictionary></UserControl.Resources>
+    <Grid Margin="12">
         <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="0,0,8,8">
-                <TextBlock Text="Make Peak yours" FontSize="23" FontWeight="Bold"/>
+                <TextBlock Text="Choose a color" FontSize="23" FontWeight="Bold"/>
                 <TextBlock Text="Pick any color. Text adjusts automatically." Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,16"/>
                 <Grid x:Name="ColorField" Height="136" ClipToBounds="True" Cursor="Cross"
                       MouseLeftButtonDown="OnPaletteDown" MouseMove="OnPaletteMove" MouseLeftButtonUp="OnPaletteUp" SizeChanged="OnPaletteSizeChanged"
@@ -65,8 +61,8 @@
             </StackPanel>
         </ScrollViewer>
         <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button Content="Cancel" IsCancel="True" Click="OnCancel" Margin="0,0,8,0"/>
-            <Button x:Name="UseColor" Content="Use color" Click="OnUseColor" IsDefault="True" Background="#F0F0EE" Foreground="#161616"/>
+            <Button Content="Cancel"  Click="OnCancel" Margin="0,0,8,0"/>
+            <Button x:Name="UseColor" Content="Use color" Click="OnUseColor"  Background="#F0F0EE" Foreground="#161616"/>
         </StackPanel>
     </Grid>
-</Window>
+</UserControl>

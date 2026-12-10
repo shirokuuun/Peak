@@ -5,8 +5,11 @@ using UsageNotch.Providers;
 
 namespace UsageNotch.App;
 
-public partial class ProviderSetupWindow : Window
+public partial class ProviderSetupPanel : System.Windows.Controls.UserControl
 {
+    public event Action? Completed;
+    public void Stop() { _poll.Stop(); _closed.Cancel(); }
+    private void OnCancel(object sender, RoutedEventArgs e) => Completed?.Invoke();
     private readonly string _provider;
     private readonly ProviderConnectionSetup _setup;
     private readonly CancellationTokenSource _closed = new();
@@ -16,14 +19,14 @@ public partial class ProviderSetupWindow : Window
     public bool Connected => _status?.Step == ProviderSetupStep.Ready;
     public ProviderSetupStatus? Status => _status;
 
-    public ProviderSetupWindow(string provider)
+    public ProviderSetupPanel(string provider)
     {
         _provider = provider; _setup = new(provider);
         InitializeComponent();
         Heading.Text = provider == "codex" ? "Connect Codex" : "Connect Claude Code";
         Loaded += async (_, _) => await CheckAsync();
         _poll.Tick += async (_, _) => { if (!_busy) await CheckAsync(); };
-        Closed += (_, _) => { _poll.Stop(); _closed.Cancel(); };
+
     }
 
     private async Task CheckAsync()
@@ -51,9 +54,19 @@ public partial class ProviderSetupWindow : Window
                 ProviderSetupStep.Unavailable => "Retry",
                 _ => _provider == "codex" ? "Sign in & connect" : "Open Claude Code"
             };
-            if (Connected) { _poll.Stop(); DialogResult = true; }
+            if (Connected) { _poll.Stop(); Completed?.Invoke(); }
         }
         catch (OperationCanceledException) when (_closed.IsCancellationRequested) { }
+        catch
+        {
+            if (!_closed.IsCancellationRequested)
+            {
+                _status = new(ProviderSetupStep.Unavailable, "Could not check your connection. Check provider permissions, then try again.");
+                StepTitle.Text = "Connection needs attention";
+                StatusText.Text = _status.Message;
+                Primary.Content = "Retry";
+            }
+        }
         finally { SetBusy(false); }
     }
 
@@ -68,7 +81,7 @@ public partial class ProviderSetupWindow : Window
 
     private async void OnPrimary(object sender, RoutedEventArgs e)
     {
-        if (Connected) { DialogResult = true; return; }
+        if (Connected) { Completed?.Invoke(); return; }
         if (_status?.Step == ProviderSetupStep.Unavailable) { await CheckAsync(); return; }
         SetBusy(true);
         try

@@ -21,6 +21,11 @@ public partial class App : Application
             const string families = "Myriad Pro, ./Assets/Fonts/#Inter";
             var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
             var folder = Path.Combine(desktop, "fonts");
+            // Load the requested local preview face directly, so regular Disans files
+            // in the same folder cannot substitute for Bold on secondary labels.
+            var disans = Path.Combine(folder, "Disans Bold.ttf");
+            if (desktop.Length > 0 && File.Exists(disans))
+                return new(new Uri(disans).AbsoluteUri.Replace(",", ",,") + "#Disans");
             if (desktop.Length == 0 || !File.Exists(Path.Combine(folder, "MYRIADPRO-REGULAR.OTF")))
                 return new(resources, families);
 
@@ -36,7 +41,7 @@ public partial class App : Application
     private readonly NotificationService _notifications = new();
     private bool _exiting;
     private bool _isDemo;
-    private SettingsWindow? _settings;
+    private SettingsPanel? _settings;
     private EventWaitHandle? _showEvent;
     private RegisteredWaitHandle? _showWait;
     private PublishingConfiguration _publishing = new();
@@ -127,7 +132,7 @@ public partial class App : Application
             (settings.CodexEnabled || settings.CodexTasksEnabled || settings.ClaudeEnabled);
         if (_firstRun)
         {
-            var keep = MessageBox.Show("Peak can read account labels, limits, local chat names and lifecycle logs from the providers you enable. It saves sanitized observations locally. Peak is free to use and has no telemetry. No prompts or provider credentials are saved. Keep your existing provider choices? Choose No to disable monitoring and review Privacy in Settings first.",
+            var keep = MessageBox.Show("Peak can read account labels, limits, local chat names and lifecycle logs from the providers you enable. It saves sanitized observations locally and has no telemetry. Provider subscriptions are separate from your Peak purchase. No prompts or provider credentials are saved. Keep your existing provider choices? Choose No to disable monitoring and review Privacy in Settings first.",
                 "Peak · provider access", MessageBoxButton.YesNo, MessageBoxImage.Information, MessageBoxResult.No) == MessageBoxResult.Yes;
             settings = settings with { ProviderConsentVersion = 1, CodexEnabled = keep && settings.CodexEnabled,
                 CodexTasksEnabled = keep && settings.CodexTasksEnabled, ClaudeEnabled = keep && settings.ClaudeEnabled };
@@ -177,9 +182,16 @@ public partial class App : Application
         _viewModel.AlertRaised += (_, alert) => _notifications.Show($"{alert.ProviderId} · {alert.WindowLabel}: {alert.UsedPercent:0}% used ({Math.Max(0, 100 - alert.UsedPercent):0}% remaining).", "limits");
         _viewModel.ResetRaised += (_, alert) => _notifications.Show($"{alert.ProviderId} · {alert.WindowLabel} reset confirmed.", "limits");
         _viewModel.TaskAttentionRaised += (_, text) => _notifications.Show(text, "tasks");
-        _viewModel.Daily.TimerElapsed += (_, _) => _notifications.RingTimer();
-        _viewModel.Daily.AlertRaised += (_, alert) => _notifications.Show(alert.Message,
-            alert.Section == DailySection.Timer ? "timer" : "dates", alert.ReminderId);
+        _viewModel.Daily.TimerElapsed += (_, _) => _notifications.PlayTimerChime();
+        _viewModel.Daily.AlertRaised += (_, alert) =>
+        {
+            if (alert.Section == DailySection.Dates)
+            {
+                _window.ShowReminder(alert.Message);
+                _notifications.PlayDateChime();
+            }
+            _notifications.Show(alert.Message, alert.Section == DailySection.Timer ? "timer" : "dates", alert.ReminderId);
+        };
         _window.Show();
         await _viewModel.StartAsync();
         if (_pendingNotification is { } pending)
@@ -226,49 +238,63 @@ public partial class App : Application
         finally { _maintenanceRunning = false; }
     }
 
-    private async void ShowSettings(bool openDaily = false)
+    private void ShowSettings(bool openDaily = false)
     {
         if (_viewModel is null || _window is null || _exiting) return;
-        if (_settings is not null)
+        if (_settings is null)
         {
-            if (openDaily) _settings.OpenDailyPage();
-            _settings.Activate();
-            return;
+            _settings = new SettingsPanel(_viewModel.Settings, _isDemo, _viewModel,
+                _window.RecoveryShortcutAvailable, _publishing, _firstRun);
+            _firstRun = false;
+            _settings.SaveRequested += async (sender, _) => await FinishSettingsAsync((SettingsPanel)sender!, save: true);
+            _settings.CloseRequested += async (sender, _) => await FinishSettingsAsync((SettingsPanel)sender!, save: false);
         }
-        var dialog = new SettingsWindow(_viewModel.Settings, _isDemo, _viewModel, _window.RecoveryShortcutAvailable,
-            _publishing, _firstRun) { Topmost = true };
-        _settings = dialog; _firstRun = false;
-        if (openDaily) dialog.OpenDailyPage();
-        dialog.PeekRequested += (_, _) => _window?.Recover();
+        if (openDaily) _settings.OpenDailyPage();
+        _window.ShowSettings(_settings);
+    }
+
+    private async Task FinishSettingsAsync(SettingsPanel panel, bool save)
+    {
+        if (panel.Busy || _viewModel is null || _exiting) return;
+        panel.SetBusy(true);
         try
         {
-            if (dialog.ShowDialog() == true && _viewModel is not null)
+            var notices = new List<string>();
+            if (save)
             {
-                await _viewModel.ApplySettingsAsync(dialog.Result);
-                if (dialog.Result.LaunchOnStartup && !_viewModel.Settings.LaunchOnStartup)
-                    MessageBox.Show("Windows has disabled Peak at sign-in. Enable Peak in Windows Settings → Apps → Startup, then reopen Peak’s settings.", "Peak");
+                // Section navigation can change mode while an unfinished draft is retained.
+                await _viewModel.ApplySettingsAsync(panel.Result with { Mode = _viewModel.Settings.Mode });
+                if (panel.Result.LaunchOnStartup && !_viewModel.Settings.LaunchOnStartup)
+                    notices.Add("Windows disabled startup. Enable this app in Windows Settings → Apps → Startup.");
                 if (_viewModel.Settings.HideFromCapture && _window is { CaptureExclusionApplied: false })
-                    MessageBox.Show("Your settings were saved, but Windows could not exclude Peak from capture. Check your recording preview before sharing.", "Peak");
+                    notices.Add("Saved, but Windows could not exclude the notch from capture. Check your recording preview.");
                 if (_window is { RecoveryShortcutAvailable: false })
-                    MessageBox.Show("Your settings were saved, but another app uses the reveal shortcut. Choose another in Settings, or use Peak's tray menu.", "Peak");
+                    notices.Add("Saved, but another app uses the reveal shortcut. Choose another in Shortcuts.");
             }
-            if (dialog.ClearDataRequested || dialog.DisconnectRequested)
+            else panel.CancelPreview();
+            if (panel.ClearDataRequested || panel.DisconnectRequested)
             {
                 await StopSessionAsync();
                 var cleanup = new LocalDataCleanup();
                 var errors = cleanup.DisconnectIntegrations(removeStartup: false);
-                if (errors.Count == 0 && dialog.ClearDataRequested) cleanup.ClearObservations();
+                if (errors.Count == 0 && panel.ClearDataRequested) cleanup.ClearObservations();
                 var store = new SettingsStore();
                 var settings = await store.LoadAsync();
                 await store.SaveAsync(settings with { CodexEnabled = false, CodexTasksEnabled = false, ClaudeEnabled = false });
                 await StartSessionAsync();
-                MessageBox.Show(errors.Count == 0 ? "Peak's providers are disconnected. Restart any existing CLI sessions to unload their old connections." : string.Join("\n", errors), "Peak privacy");
+                notices.Add(errors.Count == 0 ? "Providers disconnected. Restart existing CLI sessions to unload their connections." : string.Join("\n", errors));
             }
-            if (dialog.RestartRequested || dialog.DemoRequested)
+            if (panel.RestartRequested || panel.DemoRequested)
             {
-                _explicitDemo = dialog.DemoRequested;
+                _explicitDemo = panel.DemoRequested;
                 await StopSessionAsync(); await StartSessionAsync();
-                if (_firstRun) _ = Dispatcher.BeginInvoke(() => ShowSettings());
+            }
+            _window?.HideSettings(discard: true);
+            if (ReferenceEquals(_settings, panel)) _settings = null;
+            if (notices.Count > 0 || _firstRun)
+            {
+                ShowSettings();
+                _settings?.ShowMessage(string.Join("\n", notices));
             }
         }
         catch
@@ -278,9 +304,17 @@ public partial class App : Application
                 try { await StartSessionAsync(); }
                 catch { await ExitAsync(); }
             }
-            MessageBox.Show("The action could not finish. Check local data and provider configuration permissions. You can retry from Settings.", "Peak");
+            if (!_exiting)
+            {
+                ShowSettings();
+                _settings?.ShowMessage("The action could not finish. Check local data and provider permissions, then retry.");
+            }
         }
-        finally { _settings = null; if (_viewModel is not null) ThemeService.Apply(_viewModel.Settings); }
+        finally
+        {
+            panel.SetBusy(false);
+            if (_viewModel is not null) ThemeService.Apply(_viewModel.Settings);
+        }
     }
 
     private void OnSessionSwitch(object sender, SessionSwitchEventArgs e) => Dispatcher.BeginInvoke(async () =>
@@ -298,7 +332,7 @@ public partial class App : Application
     private static async Task ResumeSessionAsync(MainViewModel viewModel)
     {
         viewModel.Daily.Suspended = viewModel.IsSuspended = false;
-        viewModel.Daily.Tick(catchingUp: true);
+        viewModel.Daily.Tick();
         await viewModel.RefreshAsync();
     }
     private void OnPreferencesChanged(object sender, UserPreferenceChangedEventArgs e) =>
@@ -317,6 +351,7 @@ public partial class App : Application
     }
     private async Task StopSessionAsync()
     {
+        _settings?.CancelPreview(); _settings = null;
         _showWait?.Unregister(null); _showWait = null;
         _window?.Stop(); _tray?.Dispose(); _tray = null;
         if (_viewModel is not null) await _viewModel.DisposeAsync();

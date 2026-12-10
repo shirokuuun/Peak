@@ -26,7 +26,11 @@ internal partial class DateEditorFields : UserControl
         Period.SelectedIndex = time.Hour / 12;
         Period.Visibility = _twelveHour ? Visibility.Visible : Visibility.Collapsed;
         DateTitle.Text = original?.Title ?? "";
-        Day.SelectedDate = original?.Date.ToDateTime(TimeOnly.MinValue) ?? DateTime.Today;
+        var today = DateTime.Today;
+        Day.DisplayDateStart = today;
+        Day.BlackoutDates.AddDatesInPast();
+        var savedDate = original?.Date.ToDateTime(TimeOnly.MinValue) ?? today;
+        Day.SelectedDate = savedDate >= today ? savedDate : null;
         Repeat.ItemsSource = Enum.GetValues<DateRepeat>();
         Repeat.SelectedItem = original?.Repeat ?? DateRepeat.None;
         WithTime.IsChecked = original?.Time.HasValue == true;
@@ -45,7 +49,7 @@ internal partial class DateEditorFields : UserControl
 
     internal DateReminder? ReadReminder()
     {
-        if (string.IsNullOrWhiteSpace(DateTitle.Text) || Day.SelectedDate is not { } day) return null;
+        if (string.IsNullOrWhiteSpace(DateTitle.Text) || Day.SelectedDate is not { } day || day.Date < DateTime.Today) return null;
         TimeOnly? time = null;
         if (WithTime.IsChecked == true)
         {

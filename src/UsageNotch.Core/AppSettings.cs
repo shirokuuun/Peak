@@ -5,6 +5,7 @@ namespace UsageNotch.Core;
 public sealed record AppSettings
 {
     public PeakMode? Mode { get; init; }
+    public int DailyLayoutVersion { get; init; }
     public string DailySectionOrder { get; init; } = string.Join(",", DailyLayout.DefaultSections());
     [JsonIgnore]
     public DailySection[] DailySections
@@ -19,6 +20,7 @@ public sealed record AppSettings
         }
         init => DailySectionOrder = string.Join(",", (value ?? DailyLayout.DefaultSections()).Where(section => Enum.IsDefined(section)).Distinct());
     }
+    public bool IconSoundsEnabled { get; init; } = true;
     public bool DailyNotificationsEnabled { get; init; } = true;
     public const int DefaultTopOffset = 12;
     public bool CodexEnabled { get; init; }
@@ -61,6 +63,7 @@ public sealed record AppSettings
         {
             Mode = Mode == PeakMode.Work ? PeakMode.Work : PeakMode.Daily,
             DailySections = DailySections,
+            DailyLayoutVersion = Math.Max(1, DailyLayoutVersion),
             RefreshIntervalSeconds = Math.Clamp(RefreshIntervalSeconds, 30, 600),
             WarningThreshold = warning,
             CriticalThreshold = Math.Clamp(CriticalThreshold, warning + 1, 100),

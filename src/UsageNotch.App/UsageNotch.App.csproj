@@ -18,8 +18,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Content Include="Assets\IconSounds\*.wav" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Resource Include="Assets\Notch.ico" />
     <EmbeddedResource Include="Assets\TimerChime.wav" LogicalName="Peak.TimerChime.wav" />
+    <EmbeddedResource Include="Assets\DateChime.wav" LogicalName="Peak.DateChime.wav" />
+    <Resource Include="Assets\Basketball\*.png" />
     <Resource Include="Assets\Providers\*.png" />
     <Resource Include="Assets\Fonts\*.ttf" />
     <Content Include="Assets\Fonts\LICENSE.txt" Link="licenses\Inter-OFL.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

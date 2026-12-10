@@ -1,11 +1,11 @@
 <UserControl x:Class="UsageNotch.App.QuickAppsEditor" x:ClassModifier="internal"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:local="clr-namespace:UsageNotch.App" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
         <Style x:Key="RowButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Width" Value="32"/><Setter Property="Height" Value="32"/>
             <Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="2,0"/>
-            <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/><Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Background" Value="Transparent"/>
         </Style>
     </UserControl.Resources>
     <Border Style="{DynamicResource Card}">
@@ -23,25 +23,25 @@
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                 <Border Background="{DynamicResource PanelBrush}" Width="36" Height="36" CornerRadius="8" HorizontalAlignment="Left">
                                     <Grid>
-                                        <TextBlock Text="&#xECAA;" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" HorizontalAlignment="Center">
-                                            <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/>
+                                        <local:JiggIcon Symbol="dashboard" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                            <local:JiggIcon.Style><Style TargetType="local:JiggIcon"><Setter Property="Visibility" Value="Collapsed"/>
                                                 <Style.Triggers><DataTrigger Binding="{Binding Icon}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
-                                            </Style></TextBlock.Style>
-                                        </TextBlock>
+                                            </Style></local:JiggIcon.Style>
+                                        </local:JiggIcon>
                                         <Image Source="{Binding Icon}" Width="26" Height="26" RenderOptions.BitmapScalingMode="HighQuality"/>
                                     </Grid>
                                 </Border>
                                 <TextBlock Grid.Column="1" Text="{Binding App.Name}" ToolTip="{Binding App.Target}" TextTrimming="CharacterEllipsis"
                                            FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                 <StackPanel Grid.Column="2" Orientation="Horizontal">
-                                    <Button Content="&#xE70E;" Style="{StaticResource RowButton}" IsEnabled="{Binding CanMoveUp}" Click="OnMoveUp"
-                                            ToolTip="Move up" AutomationProperties.Name="{Binding App.Name, StringFormat='Move {0} up'}"/>
-                                    <Button Content="&#xE70D;" Style="{StaticResource RowButton}" IsEnabled="{Binding CanMoveDown}" Click="OnMoveDown"
-                                            ToolTip="Move down" AutomationProperties.Name="{Binding App.Name, StringFormat='Move {0} down'}"/>
-                                    <Button Content="&#xE8AB;" Style="{StaticResource RowButton}" Click="OnReplace" ToolTip="Replace app"
-                                            AutomationProperties.Name="{Binding App.Name, StringFormat='Replace {0}'}"/>
-                                    <Button Content="&#xE74D;" Style="{StaticResource RowButton}" Click="OnRemove" ToolTip="Unpin app"
-                                            AutomationProperties.Name="{Binding App.Name, StringFormat='Unpin {0}'}"/>
+                                    <Button Style="{StaticResource RowButton}" IsEnabled="{Binding CanMoveUp}" Click="OnMoveUp"
+                                            ToolTip="Move up" AutomationProperties.Name="{Binding App.Name, StringFormat='Move {0} up'}"><local:JiggIcon Symbol="chevron-down" Rotation="180"/></Button>
+                                    <Button Style="{StaticResource RowButton}" IsEnabled="{Binding CanMoveDown}" Click="OnMoveDown"
+                                            ToolTip="Move down" AutomationProperties.Name="{Binding App.Name, StringFormat='Move {0} down'}"><local:JiggIcon Symbol="chevron-down"/></Button>
+                                    <Button Style="{StaticResource RowButton}" Click="OnReplace" ToolTip="Replace app"
+                                            AutomationProperties.Name="{Binding App.Name, StringFormat='Replace {0}'}"><local:JiggIcon Symbol="arrow-sync"/></Button>
+                                    <Button Style="{StaticResource RowButton}" Click="OnRemove" ToolTip="Unpin app"
+                                            AutomationProperties.Name="{Binding App.Name, StringFormat='Unpin {0}'}"><local:JiggIcon Symbol="delete"/></Button>
                                 </StackPanel>
                             </Grid>
                         </Border>

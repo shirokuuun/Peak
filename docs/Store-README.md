@@ -1,16 +1,30 @@
 # Peak — Microsoft Store edition
 
-Choose **Settings → Appearance → Notch style** for a floating **Dynamic Island** or a **Fixed Notch** with a flat top against the screen edge and rounded lower corners. Both open smoothly with no outer outline. Peak uses bundled Inter fonts and includes provider images.
+Choose **Settings → Appearance → Notch style** for a floating **Dynamic Island** or a **Fixed Notch** with a flat top against the screen edge and rounded lower corners. Both open smoothly with no outer outline. Peak uses Myriad Pro when available on your computer, with bundled Inter as its fallback.
 
 Publisher: neorangel · Support: peakforwindows.support@gmail.com
 
-Peak is free for personal and workplace use. It has no Peak account, payment, activation, device cap or expiry. Provider accounts and subscriptions are separate. Windows 10 version 2004 or later, or Windows 11, x64 is required. The .NET runtime is included.
+Peak is a paid download for personal and workplace use. Purchase and updates are managed by Microsoft Store. No separate Peak account or activation code is required. Provider accounts and subscriptions are separate. Windows 10 version 2004 or later, or Windows 11, x64 is required. The .NET runtime is included.
 
 ## Hover and click
 
-Hover over Peak to reveal it and open details without holding Alt. Click the header to fade Peak and let subsequent clicks reach the app underneath. Peak stays aside while the pointer remains in or near the area it covered, including the expanded panel. It returns after 2.5 continuous seconds away; returning sooner restarts the wait.
+Rest your pointer on Peak for 650 ms to open details. Peak stays visible according to its presence and full-screen settings when you switch windows. Click its header to step aside. Click the header to fade Peak and let subsequent clicks reach the app underneath. Peak stays aside while the pointer remains in or near the area it covered, including the expanded panel. It returns after 2.5 continuous seconds away; returning sooner restarts the wait.
 
 Presence offers Always (the default) and When active. Both support hover-to-open and click-to-fade. Earlier On hover preferences switch to Always. Settings → Out of the way controls the faded opacity and transition speed. Ctrl+Alt+U or tray → Show details brings Peak back immediately. Buttons inside Peak keep their normal actions; full-screen preferences still apply.
+
+## Daily sections
+
+Use the icons to open Music, Dates, Quick apps, Timer, Notes or Basketball. Use Customize sections to choose and arrange them. The Work icon at the end opens Claude and Codex usage and chats.
+
+Music controls compatible Windows media sessions, including browser players when supported. The compact notch shows artwork and moving sound bars during playback. Pin apps for one-click opening. Timer templates start at 5, 15 and 30 minutes. Click a timer to edit its duration. Completion sounds and reminders follow Settings → Daily notification options. Dates support optional time selectors, repeat choices and reminders. Dates become locked for editing when due, while Dismiss and Delete remain available. Due dates have a distinct chime and a brief compact-notch message. Drag a pinned app toward the trash can to see it curl into the target, then release to unpin. Moving away cancels removal. Settings → Appearance controls section-tab sounds.
+
+Basketball uses an original pixel-art court and shooter. Press Space to start, then hold Space to wind up and release to shoot. Rim and backboard rebounds affect the shot. A made basket drops through the net while the shooter celebrates, then the ball returns.
+
+Notes, reminders and app choices are stored locally.
+
+## Settings inside Peak
+
+Open the settings icon in the notch or Settings from the tray menu. Settings now stays inside Peak, with a compact sidebar for Daily tools, Work connections, appearance and other preferences. Color selection, provider setup and policy reading open inline. Collapsing Peak or changing sections retains unfinished edits. Save changes applies them; Cancel discards them.
 
 ## Connect providers
 
@@ -40,5 +54,5 @@ An unsigned `.msix` produced for Partner Center is an upload artifact, not a pub
 
 Privacy: https://peakforwindows.vercel.app/privacy/
 Support: https://peakforwindows.vercel.app/support/
-Freeware terms: https://peakforwindows.vercel.app/terms/
+Terms of use: see the current Terms page inside Peak under Support or Privacy. The bundled policy version is 1.2, dated December 9, 2026.
 Third-party notices are included under Policies and licenses.

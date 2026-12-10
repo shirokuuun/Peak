@@ -1,8 +1,77 @@
 # Peak Store candidate verification
 
-## Current 1.0.5 candidate — development 1.0.7
+## Current 1.0.6 candidate - paid release from remodeled development 1.0.7
 
-Checked November 5, 2026 (Asia/Manila). Prepared for Partner Center upload; not uploaded, certified or released.
+Paid rebuild completed December 10, 2026 (Asia/Manila), using the December 9 source changes. This package includes settings embedded in the notch and paid-app copy. Policy bundle 1.2 removes free access and free redistribution claims for this release while preserving rights granted by earlier releases. The earlier December 9 package is archived under `.research/withdrawn-store-1.0.6-freeware`; its SHA-256 is `21ba814e5de0f5c4b36d3cfe37adb4899f41537e10ddadb98da18dd1d0c4c74e`. The December 6 and December 8 candidates also remain withdrawn.
+
+Upload: `artifacts/store/Peak-1.0.6.0-Windows-x64-Store.msix`, 119,809,025 bytes.
+
+SHA-256: `6bfd0cbe7dcedfdf6053e79aa0fe6c3f45992e57f12517182d9169caabc06346`.
+
+- Windows reports the installed edition as Store-signed 1.0.5.0 with development mode disabled. The reserved identity and publisher are retained, with package version 1.0.6.0. Partner Center submission history was not inspected.
+- All 240 tests passed in both development and Store configurations. Release builds completed with no warnings or errors. The source development version and launch shortcuts remain 1.0.7.
+- The self-contained Store build is `dist/store/Peak-1.0.6`. All eight app/bridge project binaries report product version 1.0.6, Core reports the Store flavor, and app/bridge Core bytes match. Metadata records development 1.0.7.
+- MakeAppx semantic manifest validation and MakePri resource validation passed. All 707 payload files match their staged bytes, including nine license files and seven section sound cues. The final package identity, publisher and x64 architecture are correct. SHA-256 matches the metadata and sidecar.
+- No private settings, daily state, credentials, logs, debug symbols or signing keys are included. The upload package is intentionally unsigned for Partner Center ingestion. Older 1.0.3.0, 1.0.4.0 and 1.0.5.0 packages retain their original checksums.
+- Published Store assemblies passed isolated checks for paid Store 1.0.6 branding, embedded policy 1.2 without freeware claims, the embedded settings host, two presence choices, invalid input feedback, hiding with draft retention, and Save producing the edited preference. No providers, media discovery, native windows or user preferences were started.
+- Published Daily, Presence, Appearance, Connections and Support settings pages, Timer and Basketball were rendered. The settings, Timer and Basketball images were visually inspected. Bundled Inter resolves without the developer's local preview fonts. Jiggicons, basketball art and timer/date chimes are embedded; local Disans/Myriad files are not redistributed.
+- The build contains Daily music, apps, timers, dates, notes and Basketball; Work usage and Codex chats; embedded settings with inline color/provider/policy pages; section sounds; drag-to-trash apps; date locks and reminders; and the corrected hover and full-screen behavior.
+- Source snapshot: commit `8dfcb635559e0f4dacca7ec9b42dc6e38b704600` plus the existing workspace changes and paid-distribution text/policy updates. Source-file hashes, retained-package hashes, UI check output and render fixtures are recorded under `.research/store-paid-1.0.6-20261209`. The running development app was not replaced.
+- Product feature inputs are in `artifacts/store/Peak-1.0.6.0-product-features.txt`: 12 separate entries, each at most 73 characters. `Peak-1.0.6.0-feature-summary.txt` contains a single combined feature of 145 characters. Both formats fit a 200-character field.
+- Target prices are PHP 60 / USD 0.94. Set and review them separately in Partner Center; this rebuild does not configure dashboard prices or publish the listing. Current purchase/redistribution terms are bundled inside Peak. The website policies were not published by this task.
+
+Audit: `artifacts/store/Peak-1.0.6.0-validation.json`. Release notes: `artifacts/store/Peak-1.0.6.0-whats-new.txt`. Checksum: `artifacts/store/Peak-1.0.6.0-Windows-x64-Store.msix.sha256`.
+
+Windows App Certification Kit, packaged installation/update/uninstall, live provider sign-in, notification delivery and Partner Center upload/certification were not performed for this package. It has not been published for public download. These remaining checks must not be described as completed.
+
+
+## Withdrawn December 8 rebuild - development 1.0.7
+
+Prepared December 8, 2026 (Asia/Manila). The installed edition was rechecked as Store-signed 1.0.5.0 with development mode disabled. The existing identity and publisher match the 1.0.6.0 candidate. Partner Center submission history was not inspected.
+
+Withdrawn artifact: `.research/withdrawn-store-1.0.6-settings/Peak-1.0.6.0-Windows-x64-Store.msix` (119,804,514 bytes).
+SHA-256 `45e7fb5528aa28bd94abb1fb4efa918d740ab589f936ce22e2e07f8c13242025`.
+
+- All 240 tests passed in Store configuration.
+- Self-contained publication and the Store resource/manifest validation completed successfully.
+- All eight app/bridge project binaries report 1.0.6, with matching app and bridge Core bytes. The published Core reports Store flavor. The source development version remains 1.0.7.
+- All 707 staged payload files match their MSIX bytes. ZIP CRC, checksum, identity, publisher and x64 architecture checks passed. Seven section sound cues, the distinct date chime and resource index are included.
+- The upload is unsigned for Partner Center. Private settings, daily state, credentials, logs, signing keys and debug symbols are excluded.
+- Published Store assemblies rendered Presence, Out of the way and About successfully. The About image was inspected and reads Peak 1.0.6 · Microsoft Store.
+- Includes the current Daily/Work interface, corrected window visibility and full-screen behavior, hover collapse, date locks and reminders, drag-to-trash quick apps, section sounds, and Basketball with its corrected court and centered start prompt.
+- Build `dist/store/Peak-1.0.6`; audit `artifacts/store/Peak-1.0.6.0-validation.json`; release notes `artifacts/store/Peak-1.0.6.0-whats-new.txt`.
+- Windows App Certification Kit, packaged installation/update/uninstall, live provider sign-in, actual notification delivery, and Partner Center upload/certification remain pending. The earlier native development interaction checks are recorded in the chat. This preparation did not replace the installed Store app.
+
+The withdrawn December 6 candidate remains archived. Its historical checks below describe different package bytes.
+
+## Withdrawn 1.0.6 candidate â€” development 1.0.7
+
+**Withdrawn December 6, 2026.** The candidate hid Peak when a foreground window overlapped it. Switching windows must preserve the configured presence. The local upload package and Store build were moved to `.research/withdrawn-store-1.0.6-visibility`. The checks below describe the withdrawn bytes. A corrected Store package requires a new rebuild and validation.
+
+Checked December 6, 2026 (Asia/Manila), before withdrawal.
+
+Windows reports the installed package as version 1.0.5.0, signature kind Store, with development mode disabled. This candidate uses the next Store version, 1.0.6.0, and the existing package identity and publisher. Partner Center submission history was not inspected.
+
+Candidate is `artifacts/store/Peak-1.0.6.0-Windows-x64-Store.msix`, 119,497,251 bytes.
+
+SHA-256 is `827fd386097267eeedc8240f387c044445609bb9fea58780fe00a56ae08b29ea`.
+
+- All 235 tests passed in Store configuration with no skips. Store publication and native UI preview builds completed without warnings or errors.
+- All eight app and bridge project binaries report 1.0.6. The published Core reports Store build flavor and assembly version 1.0.6.0. App and bridge Core bytes match. Store metadata records source development version 1.0.7.
+- MakeAppx semantic validation and MakePri resource checks passed. All 700 payload files match staging, including 9 license files. Manifest identity, publisher, version and x64 architecture match the Store release.
+- The package is unsigned for Partner Center ingestion. The metadata and checksum sidecar match the package bytes. Packaging audits reject personal settings, daily state, credentials, logs, debug symbols and signing keys.
+- Native checks against the published Store binaries verified compact playback layout, paused playback, missing-artwork fallback, the 650 ms hover interval, and overlap detection inside and outside the actual foreground window.
+- Published Store settings rendered Presence, Out of the way and About. About shows Peak 1.0.6 Â· Microsoft Store. Presence has Always and When active, with legacy Hover preferences selecting Always. The About render was visually inspected under `.research/store-preview-1.0.6`.
+- Previous 1.0.3.0, 1.0.4.0 and 1.0.5.0 packages still match their original checksums.
+- Store copy now describes Daily sections and Work. The existing listing screenshots show the previous Work interface. No new Daily listing screenshots were created.
+
+Build folder is `dist/store/Peak-1.0.6`. Release notes are in `artifacts/store/Peak-1.0.6.0-whats-new.txt`. Detailed payload checks are in `artifacts/store/Peak-1.0.6.0-validation.json`.
+
+Windows App Certification Kit, package installation/update/uninstall, live provider sign-in, actual notification delivery and Partner Center upload/certification remain pending. This preparation did not install or launch the packaged app in the user's normal profile.
+
+## Previous 1.0.5 candidate â€” development 1.0.7
+
+Checked November 5, 2026 (Asia/Manila). A Store-signed, non-development 1.0.5.0 installation was subsequently verified on December 6, 2026.
 
 Windows reported the installed `neorangel.Peak-AIUsageLimitsActivity` package as version `1.0.4.0`, signature kind `Store`, with development mode disabled. The next package is therefore `1.0.5.0`. This supersedes the older notes that treated 1.0.4 as unsubmitted. The earlier withdrawn local 1.0.5 candidate remains archived and was never uploaded.
 
@@ -15,7 +84,7 @@ SHA-256: `3909246aa4256b6e0c1204f042f032312af559ca6d6039d620d0827d238c35af`
 - Store build metadata records development 1.0.7, including hover without Alt, click-to-fade, the continuous 2.5-second exit delay, Always / When active choices, and migration from the removed On hover choice.
 - MakeAppx semantically validated the manifest and created the package successfully. MakePri indexed all 11 resource candidates and validated the manifest logo keys. The finished MSIX has the reserved identity, publisher, x64 architecture and 1.0.5.0 version.
 - All 700 payload files match their staged bytes, including nine license files. The package contains no personal settings, credentials, observation logs, debug symbols or signing keys. It is unsigned for Partner Center ingestion; metadata and the checksum sidecar match the final SHA-256.
-- Offscreen renders using the published Store assemblies verified Presence, Out of the way and About. Presence has exactly Always / When active, saved Hover selects Always, and About reads `Peak 1.0.5 · Microsoft Store`. The renders were visually inspected under `.research/store-preview-1.0.5` without starting providers or changing user preferences.
+- Offscreen renders using the published Store assemblies verified Presence, Out of the way and About. Presence has exactly Always / When active, saved Hover selects Always, and About reads `Peak 1.0.5 Â· Microsoft Store`. The renders were visually inspected under `.research/store-preview-1.0.5` without starting providers or changing user preferences.
 - Existing 1.0.4.0 and 1.0.3.0 package checksums remain unchanged. Their original files are retained. The running development build and provider configuration were not changed.
 
 Upload: `artifacts/store/Peak-1.0.5.0-Windows-x64-Store.msix`. Store build: `dist/store/Peak-1.0.5`. Detailed checks: `artifacts/store/Peak-1.0.5.0-validation.json`.

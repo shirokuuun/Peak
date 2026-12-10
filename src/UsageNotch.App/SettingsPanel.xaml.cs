@@ -8,7 +8,7 @@ using UsageNotch.Windows;
 
 namespace UsageNotch.App;
 
-public partial class SettingsWindow : Window
+public partial class SettingsPanel : UserControl
 {
     private readonly AppSettings _original;
     private readonly DailySectionPicker _dailyPicker;
@@ -19,14 +19,54 @@ public partial class SettingsWindow : Window
     private readonly ClaudeBridgeSetup _bridge = new();
     private readonly CodexTaskBridgeSetup _taskBridge = new();
     private readonly Dictionary<string, (FrameworkElement Page, string Title, string Description)> _sections = new();
-    public event EventHandler? PeekRequested;
+    public event EventHandler? SaveRequested;
+    public event EventHandler? CloseRequested;
+    private Action? _detailBack;
+    public bool HasDetail => DetailPage.Visibility == Visibility.Visible;
+    public bool HasOpenPopup => HasPopup(this);
+    private static bool HasPopup(DependencyObject node)
+    {
+        if (node is ComboBox { IsDropDownOpen: true }) return true;
+        for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(node); i++)
+            if (HasPopup(System.Windows.Media.VisualTreeHelper.GetChild(node, i))) return true;
+        return false;
+    }
+    public bool Busy { get; private set; }
+    public void SetBusy(bool busy) { Busy = busy; IsEnabled = !busy; }
+    public void ShowMessage(string message) { ValidationMessage.Text = message; }
+    public void CancelPreview() { CloseDetail(); ThemeService.Apply(_original); }
+    private void ShowDetail(UIElement content, Action? back = null)
+    {
+        _detailBack = back; DetailHost.Content = content;
+        SettingsPages.Visibility = SettingsFooter.Visibility = Visibility.Collapsed;
+        DetailPage.Visibility = Visibility.Visible;
+    }
+    public void CloseDetail()
+    {
+        var back = _detailBack; _detailBack = null;
+        DetailHost.Content = null; DetailPage.Visibility = Visibility.Collapsed;
+        SettingsPages.Visibility = SettingsFooter.Visibility = Visibility.Visible;
+        back?.Invoke();
+    }
+    private void OnDetailBack(object sender, RoutedEventArgs e) => CloseDetail();
+    private void Confirm(string text, Action accept)
+    {
+        var content = new StackPanel { Margin = new Thickness(16) };
+        content.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = 15 });
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0,20,0,0) };
+        var cancel = new Button { Content = "Cancel", Margin = new Thickness(0,0,8,0) };
+        var confirm = new Button { Content = "Continue" };
+        cancel.Click += (_,_) => CloseDetail(); confirm.Click += (_,_) => { CloseDetail(); accept(); };
+        actions.Children.Add(cancel); actions.Children.Add(confirm); content.Children.Add(actions);
+        ShowDetail(content); cancel.Focus();
+    }
     public AppSettings Result { get; private set; }
     private readonly PublishingConfiguration _publishing;
     public bool ClearDataRequested { get; private set; }
     public bool DisconnectRequested { get; private set; }
     public bool RestartRequested { get; private set; }
     public bool DemoRequested { get; private set; }
-    public SettingsWindow(AppSettings settings, bool demo = false, MainViewModel? liveViewModel = null, bool shortcutAvailable = true,
+    public SettingsPanel(AppSettings settings, bool demo = false, MainViewModel? liveViewModel = null, bool shortcutAvailable = true,
         PublishingConfiguration? publishing = null, bool firstRun = false)
     {
         _original = Result = settings.Normalize();
@@ -34,21 +74,22 @@ public partial class SettingsWindow : Window
         _customColor = _original.CustomColor;
         InitializeComponent();
         DailyPickerHost.Content = _dailyPicker = new DailySectionPicker(_original.DailySections);
+        IconSounds.IsChecked = _original.IconSoundsEnabled;
         DailyNotifications.IsChecked = _original.DailyNotificationsEnabled;
         StoreInstallNotes.Visibility = PeakDataPaths.IsStoreBuild ? Visibility.Visible : Visibility.Collapsed;
         DataContext = liveViewModel;
         _publishing = publishing ?? new();
-        _sections.Add("Presence", (PresencePage, "Presence", "Choose when Peak stays in view, and when it needs your attention."));
+        _sections.Add("Presence", (PresencePage, "Presence", "Choose when the notch appears while you use Daily tools or follow Work activity."));
         _sections.Add("OutOfWay", (OutOfWayPage, "Out of the way", "Hover to open Peak. Click its header when you need the space underneath."));
-        _sections.Add("Appearance", (AppearancePage, "Appearance", "Make the notch yours. Its text and status colors adapt to your choice."));
-        _sections.Add("Daily", (DailyPage, "Daily", "Choose what appears in Daily mode and which reminders you receive."));
-        _sections.Add("Providers", (ProvidersPage, "Providers", "Connect your usage and task activity to Peak."));
-        _sections.Add("Alerts", (AlertsPage, "Alerts", "Choose which updates deserve a notification."));
+        _sections.Add("Appearance", (AppearancePage, "Appearance", "Choose how Daily and Work look and sound on your desktop."));
+        _sections.Add("Daily", (DailyPage, "Daily", "Your everyday tools, in your order."));
+        _sections.Add("Providers", (ProvidersPage, "Work connections", "Connect Claude and Codex for usage limits and Codex chat activity in Work."));
+        _sections.Add("Alerts", (AlertsPage, "Work alerts", "Choose which usage limits, resets and chat requests send a notification. Timer and date notifications are in Daily."));
         _sections.Add("Shortcuts", (ShortcutsPage, "Shortcuts", "Bring Peak back whenever you need it."));
         _sections.Add("System", (SystemPage, "System", "Manage startup, refresh timing, and local data."));
         _sections.Add("Privacy", (PrivacyPage, "Privacy", "Choose what Peak can read, and manage the data it keeps."));
-        _sections.Add("About", (AboutPage, "About & Support", "Free to use. Find downloads, policies and help."));
-        AppVersion.Text = "Peak " + (typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3) ?? "1.0.0");
+        _sections.Add("About", (AboutPage, "About & Support", "Find app details, policies and help."));
+        AppVersion.Text = "Version " + (typeof(SettingsPanel).Assembly.GetName().Version?.ToString(3) ?? "1.0.0");
         PublisherDetails.Text = string.IsNullOrWhiteSpace(_publishing.PublisherName) ? "Development build" :
             "Published by " + _publishing.PublisherName + "\n" + _publishing.SupportEmail;
         ContactSupport.IsEnabled = PublishingConfiguration.IsSupportEmail(_publishing.SupportEmail);
@@ -57,7 +98,7 @@ public partial class SettingsWindow : Window
         if (PeakDataPaths.IsStoreBuild)
         {
             AppVersion.Text += " · Microsoft Store";
-            UpdateDescription.Text = "No Peak account, payment, activation or expiry. Your provider subscriptions remain separate. Updates are managed by Microsoft Store.";
+            UpdateDescription.Text = "Purchase and updates are managed by Microsoft Store. No separate Peak account or activation code is required. Provider subscriptions are separate.";
             OpenDownloads.Content = "Setup guide";
         }
         EnterDemo.Visibility = demo ? Visibility.Collapsed : Visibility.Visible;
@@ -103,8 +144,9 @@ public partial class SettingsWindow : Window
         UpdateBehaviorHints();
         if (firstRun) NavPrivacy.IsChecked = true;
         else if (demo) NavAbout.IsChecked = true;
-        else ShowSection("Presence");
-        Closed += (_, _) => { if (DialogResult != true) ThemeService.Apply(_original); };
+        else if (settings.Mode == PeakMode.Daily) NavDaily.IsChecked = true;
+        else NavPresence.IsChecked = true;
+
     }
     private static void SelectChoice(Panel group, string value)
     {
@@ -145,22 +187,7 @@ public partial class SettingsWindow : Window
         TopOffsetHint.Text = fixedNotch ? "Fixed Notch sits flush with the top edge. Your saved gap returns when you choose Dynamic Island." :
             "Leave room for tabs or a top taskbar. The gap stays fixed as Peak expands downward.";
         NotchStyleHint.Text = fixedNotch ? "Attached to the screen edge, with a steady compact size until you open it." :
-            "A floating pill that grows when a task starts and opens smoothly for details.";
-        UpdateMiniPreview();
-    }
-    private void OnDragWindow(object sender, MouseButtonEventArgs e)
-    {
-        if (e.ChangedButton == MouseButton.Left) DragMove();
-    }
-    private void OnPeek(object sender, RoutedEventArgs e) => PeekRequested?.Invoke(this, EventArgs.Empty);
-    private void UpdateMiniPreview()
-    {
-        MiniNotch.Background = (System.Windows.Media.Brush)Application.Current.Resources["SurfaceBrush"];
-        MiniNotch.AttachedToTop = Choice(NotchStyleChoices, "DynamicIsland") == "FixedNotch";
-        MiniPreviewButton.VerticalAlignment = MiniNotch.AttachedToTop ? VerticalAlignment.Top : VerticalAlignment.Center;
-        MiniPreviewButton.Margin = MiniNotch.AttachedToTop ? new Thickness(0, -13, 0, 0) : new Thickness(0);
-        var text = (System.Windows.Media.Brush)Application.Current.Resources["TextBrush"];
-        MiniCodex.Foreground = MiniClaude.Foreground = text;
+            "A floating pill that opens to your current Daily or Work section.";
     }
     private void UpdateColorDescription()
     {
@@ -168,12 +195,10 @@ public partial class SettingsWindow : Window
         ColorSwatch.Background = ThemeService.Brush(color);
         ColorDescription.Text = Theme.SelectedItem?.ToString() == "Custom" ?
             _customColor + " · Text and status colors adjust for readability." : "Choose any color, or follow a light, dark, or system theme.";
-        UpdateMiniPreview();
     }
     public void RefreshPreview()
     {
         ThemeService.Apply(_original with { Theme = Theme.SelectedItem?.ToString() ?? "System", CustomColor = _customColor });
-        UpdateMiniPreview();
     }
     private void OnThemeChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
@@ -182,18 +207,14 @@ public partial class SettingsWindow : Window
     }
     private void OnChooseColor(object sender, RoutedEventArgs e)
     {
-        var picker = new ColorPickerWindow(_customColor) { Owner = this };
-        picker.ColorChanged += color =>
+        var picker = new ColorPickerPanel(_customColor);
+        picker.ColorChanged += color => ThemeService.Apply(_original with { Theme = "Custom", CustomColor = color.Hex });
+        picker.Completed += accepted =>
         {
-            ThemeService.Apply(_original with { Theme = "Custom", CustomColor = color.Hex });
-            UpdateMiniPreview();
+            if (accepted) { _customColor = picker.SelectedColor.Hex; Theme.SelectedItem = "Custom"; }
+            CloseDetail();
         };
-        if (picker.ShowDialog() == true)
-        {
-            _customColor = picker.SelectedColor.Hex;
-            Theme.SelectedItem = "Custom";
-        }
-        UpdateColorDescription(); RefreshPreview();
+        ShowDetail(picker, () => { UpdateColorDescription(); RefreshPreview(); });
     }
     private void OnConnectTasks(object sender, RoutedEventArgs e)
     {
@@ -241,19 +262,24 @@ public partial class SettingsWindow : Window
                 ClaudeEnabled.IsChecked = true;
             }
             else CodexEnabled.IsChecked = true;
-            var setup = new ProviderSetupWindow(provider) { Owner = this };
-            setup.ShowDialog();
-            var message = setup.Connected ? "Connected. Save changes to enable usage in Peak." :
-                setup.Status?.Message ?? "Setup canceled. Choose Connect to try again.";
-            if (provider == "claude") BridgeStatus.Text = message;
-            else CodexConnectionStatus.Text = message;
+            var setup = new ProviderSetupPanel(provider);
+            setup.Completed += () => CloseDetail();
+            ShowDetail(setup, () =>
+            {
+                setup.Stop(); _providerSetupOpen = false;
+                var message = setup.Connected ? "Connected. Save changes to enable usage in Peak." :
+                    setup.Status?.Message ?? "Setup canceled. Choose Connect to try again.";
+                if (provider == "claude") BridgeStatus.Text = message;
+                else CodexConnectionStatus.Text = message;
+            });
         }
         catch
         {
+            _providerSetupOpen = false;
             if (provider == "claude") BridgeStatus.Text = "Could not prepare the Claude bridge. Check that the complete Peak package and Claude settings are writable, then reconnect.";
             else CodexConnectionStatus.Text = "Could not open provider setup. Use the setup guide, then reconnect.";
         }
-        finally { _providerSetupOpen = false; }
+
     }
     private void OnDisconnectClaude(object sender, RoutedEventArgs e)
     {
@@ -291,6 +317,7 @@ public partial class SettingsWindow : Window
             LaunchOnStartup = LaunchOnStartup.IsChecked == true, ExpandOnHover = ExpandOnHover.IsChecked == true,
             PresenceMode = Choice(PresenceChoices, "Always"),
             DailySections = _dailyPicker.VisibleSections,
+            IconSoundsEnabled = IconSounds.IsChecked == true,
             DailyNotificationsEnabled = DailyNotifications.IsChecked == true,
             NotchStyle = Choice(NotchStyleChoices, "DynamicIsland"),
             FullscreenMode = Choice(FullscreenChoices, "Hidden"),
@@ -304,13 +331,22 @@ public partial class SettingsWindow : Window
             CustomColor = _customColor,
             TopOffset = (int)Math.Round(TopOffset.Value)
         }).Normalize();
-        DialogResult = true;
+        SaveRequested?.Invoke(this, EventArgs.Empty);
     }
-    private void OnCancel(object sender, RoutedEventArgs e) => DialogResult = false;
+    private void OnCancel(object sender, RoutedEventArgs e) => CloseRequested?.Invoke(this, EventArgs.Empty);
 
     private void OnPolicy(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { Tag: string file, Content: string title }) new PolicyWindow(title, file) { Owner = this }.ShowDialog();
+        if (sender is not Button { Tag: string file }) return;
+        string text;
+        try
+        {
+            var resource = Application.GetResourceStream(new Uri("pack://application:,,,/Peak;component/Policies/" + file));
+            using var reader = new StreamReader(resource!.Stream); text = reader.ReadToEnd();
+        }
+        catch { text = "This document is unavailable. Visit the website for policies and support."; }
+        ShowDetail(new TextBox { Text = text, IsReadOnly = true, TextWrapping = TextWrapping.Wrap,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto, FontSize = 14 });
     }
     private void OnOpenData(object sender, RoutedEventArgs e)
     {
@@ -320,16 +356,14 @@ public partial class SettingsWindow : Window
     private void OnClearData(object sender, RoutedEventArgs e)
     {
         if (_demo) return;
-        if (MessageBox.Show("Close or restart your Codex and Claude sessions first. This removes Peak's provider connections and local observations, including demo data. Your appearance preferences and restoration backups stay. Unsaved settings will be discarded. Continue?",
-            "Clear Peak observations", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
-        ClearDataRequested = true; DialogResult = false;
+        Confirm("Close or restart Codex and Claude sessions first. Remove provider connections and local observations, including demo data? Appearance preferences and restoration backups stay. Unsaved changes will be discarded.",
+            () => { ClearDataRequested = true; CloseRequested?.Invoke(this, EventArgs.Empty); });
     }
     private void OnDisconnectAll(object sender, RoutedEventArgs e)
     {
         if (_demo) return;
-        if (MessageBox.Show("Remove Peak's Codex hooks and restore Claude's previous status line when it has not changed? Unrelated provider settings stay. Restart existing CLI sessions afterward. Unsaved settings will be discarded.",
-            "Disconnect providers", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
-        DisconnectRequested = true; DialogResult = false;
+        Confirm("Remove Codex hooks and restore Claude's previous status line when unchanged? Unrelated settings stay. Restart existing CLI sessions afterward. Unsaved changes will be discarded.",
+            () => { DisconnectRequested = true; CloseRequested?.Invoke(this, EventArgs.Empty); });
     }
     private void OnWebsite(object sender, RoutedEventArgs e) => OpenLink(_publishing.WebsiteUrl);
     private void OnDownloads(object sender, RoutedEventArgs e) => OpenLink(PeakDataPaths.IsStoreBuild
@@ -348,7 +382,7 @@ public partial class SettingsWindow : Window
         catch { ValidationMessage.Text = "Contact " + _publishing.SupportEmail + " for support."; }
     }
     private void OnLeaveDemo(object sender, RoutedEventArgs e)
-    { RestartRequested = true; DialogResult = false; }
+    { RestartRequested = true; CloseRequested?.Invoke(this, EventArgs.Empty); }
     private void OnEnterDemo(object sender, RoutedEventArgs e)
-    { DemoRequested = true; DialogResult = false; }
+    { DemoRequested = true; CloseRequested?.Invoke(this, EventArgs.Empty); }
 }

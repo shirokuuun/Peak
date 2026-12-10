@@ -1,6 +1,6 @@
 <UserControl x:Class="UsageNotch.App.DateEditorFields" x:ClassModifier="internal"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:local="clr-namespace:UsageNotch.App" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <StackPanel>
         <Border Style="{DynamicResource Card}">
             <StackPanel>
@@ -20,8 +20,8 @@
                                 <Grid>
                                     <Button x:Name="PART_Button" Height="38" Padding="10,4" AutomationProperties.Name="Open calendar">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE787;" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                            <TextBlock Text="{Binding SelectedDate, RelativeSource={RelativeSource TemplatedParent}, StringFormat=d}"/>
+                                            <local:JiggIcon Symbol="calendar-date" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <TextBlock Text="{Binding SelectedDate, RelativeSource={RelativeSource TemplatedParent}, StringFormat=d, TargetNullValue='Choose date'}"/>
                                         </StackPanel>
                                     </Button>
                                     <Popup x:Name="PART_Popup" Placement="Bottom" PlacementTarget="{Binding ElementName=PART_Button}"
@@ -32,7 +32,7 @@
                     </StackPanel>
                     <StackPanel Grid.Column="2">
                         <TextBlock Text="Repeat" Margin="0,0,0,6"/>
-                        <ComboBox x:Name="Repeat" AutomationProperties.Name="Repeat"/>
+                        <ComboBox Tag="RepeatSelector" x:Name="Repeat" AutomationProperties.Name="Repeat"/>
                     </StackPanel>
                 </Grid>
                 <DockPanel>
@@ -40,10 +40,10 @@
                     <TextBlock Text="Set a time" VerticalAlignment="Center"/>
                 </DockPanel>
                 <StackPanel x:Name="Clock" Orientation="Horizontal" Margin="0,10,0,0" Visibility="Collapsed">
-                    <ComboBox x:Name="Hour" MinWidth="70" MaxDropDownHeight="220" AutomationProperties.Name="Hour"/>
+                    <ComboBox Tag="TimeSelector" x:Name="Hour" MinWidth="70" MaxDropDownHeight="220" AutomationProperties.Name="Hour"/>
                     <TextBlock Text=":" Margin="5,0" VerticalAlignment="Center" FontWeight="Bold"/>
-                    <ComboBox x:Name="Minute" MinWidth="70" MaxDropDownHeight="220" AutomationProperties.Name="Minute"/>
-                    <ComboBox x:Name="Period" Margin="8,0,0,0" MinWidth="76" AutomationProperties.Name="AM or PM"/>
+                    <ComboBox Tag="TimeSelector" x:Name="Minute" MinWidth="70" MaxDropDownHeight="220" AutomationProperties.Name="Minute"/>
+                    <ComboBox Tag="TimeSelector" x:Name="Period" Margin="8,0,0,0" MinWidth="76" AutomationProperties.Name="AM or PM"/>
                 </StackPanel>
             </StackPanel>
         </Border>

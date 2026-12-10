@@ -58,15 +58,16 @@ public sealed class NotchPresenceTests
             Activity(IslandActivityKind.Attention, age)).Visible);
 
     [Fact]
-    public void CoveredNotchYieldsToWindowUntilExplicitlyRevealed()
+    public void AlwaysPresenceStaysVisibleUntilHeaderClickDismissal()
     {
         var settings = new AppSettings();
         var activity = Activity(IslandActivityKind.Attention);
-        var covered = NotchPresence.Evaluate(settings, activity, Now, true, false, dailyActive: true, covered: true);
-        Assert.False(covered.Visible);
-        Assert.True(covered.ClickThrough);
-        Assert.True(NotchPresence.Evaluate(settings, activity, Now, true, false, pinned: true, covered: true).Visible);
+        Assert.True(Show(settings).Visible);
         Assert.True(Show(settings, activity).Visible);
+        var dismissed = Show(settings, activity, steppedAside: true);
+        Assert.Equal(0, dismissed.Opacity);
+        Assert.True(dismissed.ClickThrough);
+        Assert.Equal(1, Show(settings, activity).Opacity);
     }
 
     [Fact]

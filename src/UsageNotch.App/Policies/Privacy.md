@@ -1,6 +1,6 @@
 # Peak Privacy
 
-Policy version 1.1 · October 6, 2026
+Policy version 1.2 · December 9, 2026
 
 ## What this notice covers
 
@@ -39,7 +39,7 @@ Preferences, the latest usage cache, alert checkpoints, and restoration informat
 
 Use the app’s privacy controls to clear owned observations, disconnect integrations, or request complete local-data deletion. Provider cleanup preserves Daily content. Complete local-data deletion removes it. Cleanup preserves unrelated provider settings. Claude restoration is attempted only when Peak’s installed status-line entry still matches; backups are retained when restoration cannot safely complete. Restart existing CLI sessions to unload integrations already loaded there.
 
-An old paid-license file is ignored by the freeware release. It is removed only through explicit complete-data deletion. The freeware migration makes no merchant requests.
+A legacy license file from an earlier edition is ignored by this release and is removed only through explicit complete-data deletion. Peak makes no requests to a separate merchant or activation service. Microsoft Store handles Store purchases; Peak does not collect payment card details.
 
 ## The website and downloads
 

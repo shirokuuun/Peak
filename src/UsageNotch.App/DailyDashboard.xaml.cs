@@ -19,6 +19,8 @@ public partial class DailyDashboard : UserControl
     private bool _seeking;
     private IReadOnlyList<AgendaItem> _agenda = [];
     private DateTime _agendaDay;
+    private Button? _dragTile;
+    private Point _appPress;
 
     public DailyDashboard() => InitializeComponent();
 
@@ -38,7 +40,7 @@ public partial class DailyDashboard : UserControl
                 case nameof(DailyViewModel.MediaStatus): RenderMusic(); break;
                 case nameof(DailyViewModel.TimerText):
                     RenderTimer();
-                    if (_agendaDay != DateTime.Today) RefreshDates();
+                    if (_agendaDay != DateTime.Today || Model.SavedReminders.Any(date => !date.Notify)) RefreshDates();
                     break;
             }
         };
@@ -47,7 +49,6 @@ public partial class DailyDashboard : UserControl
         RenderTimer();
     }
 
-    internal bool EditingText => Notes.IsKeyboardFocusWithin || TimeInput.IsKeyboardFocusWithin;
     internal string CompactSummary
     {
         get
@@ -105,7 +106,7 @@ public partial class DailyDashboard : UserControl
     private Border Card(DailySection section) => section switch
     {
         DailySection.Music => MusicCard, DailySection.Apps => AppsCard, DailySection.Timer => TimerCard,
-        DailySection.Dates => DatesCard, _ => NotesCard
+        DailySection.Dates => DatesCard, DailySection.Basketball => BasketballCard, _ => NotesCard
     };
 
     internal void Reveal(DailySection section, Guid? reminderId)
@@ -183,7 +184,7 @@ public partial class DailyDashboard : UserControl
         Previous.IsEnabled = track.CanPrevious;
         Next.IsEnabled = track.CanNext;
         Play.IsEnabled = track.CanToggle;
-        Play.Content = track.Playing ? "\uE769" : "\uE768";
+        PlayIcon.Symbol = track.Playing ? "pause" : "play";
         Play.ToolTip = track.Playing ? "Pause" : "Play";
         AutomationProperties.SetName(Play, (string)Play.ToolTip);
     }
@@ -221,6 +222,7 @@ public partial class DailyDashboard : UserControl
 
     private void RenderApps()
     {
+        CancelAppDrag();
         AppTiles.Children.Clear();
         AppStatus.Visibility = Visibility.Collapsed;
         foreach (var app in Model.Apps)
@@ -231,9 +233,14 @@ public partial class DailyDashboard : UserControl
                 Width = 37, Height = 37, Margin = new Thickness(0, 0, 6, 6), Padding = new Thickness(4),
                 Content = icon is null ? new TextBlock { Text = string.IsNullOrEmpty(app.Name) ? "?" : app.Name[..1], FontWeight = FontWeights.Bold } :
                     new Image { Source = icon, Width = 24, Height = 24 },
-                ToolTip = app.Name
+                ToolTip = app.Name, Tag = app
             };
             AutomationProperties.SetName(tile, "Open " + app.Name);
+            tile.PreviewMouseLeftButtonDown += (_, e) =>
+            {
+                _dragTile = tile;
+                _appPress = e.GetPosition(AppsLayer);
+            };
             tile.Click += (_, _) =>
             {
                 try
@@ -247,6 +254,83 @@ public partial class DailyDashboard : UserControl
             AppTiles.Children.Add(tile);
         }
         AppTiles.Children.Add(AddAppTile);
+    }
+
+    private void OnAppDragMove(object sender, MouseEventArgs e)
+    {
+        if (_dragTile is not { } tile) return;
+        if (e.LeftButton != MouseButtonState.Pressed) { CancelAppDrag(); return; }
+        var point = e.GetPosition(AppsLayer);
+        if (!AppsCard.IsMouseCaptured)
+        {
+            var motion = point - _appPress;
+            if (Math.Abs(motion.X) < SystemParameters.MinimumHorizontalDragDistance &&
+                Math.Abs(motion.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+            if (!tile.IsMouseCaptured || !AppsCard.CaptureMouse()) { CancelAppDrag(); return; }
+            // Taking capture from the button cancels its normal launch-on-release.
+            DraggedApp.Start(tile);
+            tile.Opacity = .45;
+        }
+        UpdateDragPreview(point);
+        e.Handled = true;
+    }
+
+    private Point TrashCenter => AppTrash.TranslatePoint(new Point(AppTrash.ActualWidth / 2, AppTrash.ActualHeight / 2), AppsLayer);
+
+    private bool OverTrash(Point point) => new Rect(AppsLayer.RenderSize).Contains(point) && (TrashCenter - point).Length <= 32;
+
+    private void UpdateDragPreview(Point point)
+    {
+        var motion = DraggedApp.Follow(point, TrashCenter);
+        var bin = (ScaleTransform)AppTrash.RenderTransform;
+        bin.ScaleX = bin.ScaleY = 1 + .12 * motion;
+        TrashIcon.SetResourceReference(TextBlock.ForegroundProperty, OverTrash(point) ? "CriticalBrush" : "TextBrush");
+    }
+
+    private void OnAppDragRelease(object sender, MouseButtonEventArgs e)
+    {
+        if (!AppsCard.IsMouseCaptured) { _dragTile = null; return; }
+        DropApp(e.GetPosition(AppsLayer));
+        e.Handled = true;
+    }
+
+    private void DropApp(Point point)
+    {
+        var remove = OverTrash(point) ? _dragTile?.Tag as QuickApp : null;
+        if (remove is not null) DraggedApp.Swallow(point, TrashCenter);
+        EndAppDrag(keepPreview: remove is not null);
+        if (remove is not null) Model.SaveApps(Model.Apps.Where(app => app != remove));
+    }
+
+    private void OnAppDragKey(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape || !AppsCard.IsMouseCaptured) return;
+        CancelAppDrag();
+        e.Handled = true;
+    }
+
+    private void OnAppCaptureLost(object sender, MouseEventArgs e)
+    {
+        if (e.OriginalSource == AppsCard) CancelAppDrag();
+    }
+
+    private void OnAppsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.NewValue is false) { CancelAppDrag(); DraggedApp.Clear(); }
+    }
+
+    private void CancelAppDrag() => EndAppDrag(keepPreview: false);
+
+    private void EndAppDrag(bool keepPreview)
+    {
+        if (_dragTile is null) return;
+        _dragTile.Opacity = 1;
+        _dragTile = null;
+        if (AppsCard.IsMouseCaptured) AppsCard.ReleaseMouseCapture();
+        if (!keepPreview) DraggedApp.Clear();
+        TrashIcon.ClearValue(TextBlock.ForegroundProperty);
+        var bin = (ScaleTransform)AppTrash.RenderTransform;
+        bin.ScaleX = bin.ScaleY = 1;
     }
 
     private ImageSource? AppIcon(QuickApp app)
@@ -425,34 +509,58 @@ public partial class DailyDashboard : UserControl
         var list = DailyEditorWindow.CreateList("All saved dates", 215);
         var card = dialog.AddCard();
         card.Children.Add(list);
-        Refresh(selected);
         var actions = dialog.AddActionRow();
-        DailyEditorWindow.AddAction(actions, "Add", () => { EditDate(dialog, null); Refresh(); });
-        DailyEditorWindow.AddAction(actions, "Edit", () =>
+        DailyEditorWindow.AddAction(actions, "Add", () => EditDate(dialog, null));
+        var edit = DailyEditorWindow.AddAction(actions, "Edit", () =>
         {
-            if (list.SelectedItem is not ListBoxItem { Tag: Guid id }) return;
-            EditDate(dialog, Model.FindReminder(id));
-            Refresh(id);
+            if (list.SelectedItem is not ListBoxItem { Tag: Guid id } ||
+                Model.FindReminder(id) is not { } reminder || Model.IsDateLocked(reminder)) return;
+            EditDate(dialog, reminder);
         });
-        DailyEditorWindow.AddAction(actions, "Dismiss", () =>
+        ToolTipService.SetShowOnDisabled(edit, true);
+        var dismiss = DailyEditorWindow.AddAction(actions, "Dismiss", () =>
         {
             if (list.SelectedItem is not ListBoxItem { Tag: Guid id }) return;
             var item = Model.Agenda().FirstOrDefault(entry => entry.Reminder.Id == id);
-            if (item is null || !item.CanDismiss) { dialog.Error("Choose a due entry to dismiss."); return; }
+            if (item is null || !Model.IsDateLocked(item.Reminder)) return;
             Model.DismissReminder(item);
             dialog.Error("");
-            Refresh(id);
         });
-        DailyEditorWindow.AddAction(actions, "Delete", () =>
+        var delete = DailyEditorWindow.AddAction(actions, "Delete", () =>
         {
-            if (list.SelectedItem is not ListBoxItem { Tag: Guid id } ||
-                MessageBox.Show(dialog, "Delete this date and its reminders?", "Peak", MessageBoxButton.YesNo,
-                    MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            if (list.SelectedItem is not ListBoxItem { Tag: Guid id } || Model.FindReminder(id) is not { } date) return;
+            var confirm = new DailyEditorWindow(dialog, "Delete date?", 400);
+            var details = confirm.AddCard();
+            details.Children.Add(new TextBlock { Text = date.Title, Style = (Style)confirm.FindResource("CardTitle") });
+            details.Children.Add(new TextBlock { Text = "This removes the date and its scheduled reminders.",
+                Style = (Style)confirm.FindResource("Description") });
+            confirm.AddActions("Delete date", () => true, destructive: true);
+            if (confirm.ShowDialog() != true) return;
             Model.DeleteReminder(id);
-            Refresh();
         });
+        list.SelectionChanged += (_, _) => UpdateActions();
+        Model.PropertyChanged += OnDatesChanged;
+        dialog.Closed += (_, _) => Model.PropertyChanged -= OnDatesChanged;
+        Refresh(selected);
         dialog.AddActions("Close");
         Host.ShowDailyDialog(dialog);
+
+        void UpdateActions()
+        {
+            var reminder = list.SelectedItem is ListBoxItem { Tag: Guid id } ? Model.FindReminder(id) : null;
+            var locked = reminder is not null && Model.IsDateLocked(reminder);
+            edit.IsEnabled = reminder is not null && !locked;
+            edit.ToolTip = locked ? "Due dates are locked." : null;
+            dismiss.IsEnabled = reminder is not null && Model.PendingDueDay(reminder).HasValue;
+            delete.IsEnabled = reminder is not null;
+        }
+
+        void OnDatesChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(DailyViewModel.SavedReminders))
+                Refresh((list.SelectedItem as ListBoxItem)?.Tag as Guid?);
+            else if (e.PropertyName == nameof(DailyViewModel.TimerText)) UpdateActions();
+        }
 
         void Refresh(Guid? id = null)
         {
@@ -465,6 +573,7 @@ public partial class DailyDashboard : UserControl
                 list.Items.Add(item);
                 if (saved.Id == id) list.SelectedItem = item;
             }
+            UpdateActions();
         }
     }
 
@@ -474,17 +583,34 @@ public partial class DailyDashboard : UserControl
         var fields = new DateEditorFields(original);
         dialog.Body.Children.Add(fields);
         dialog.Loaded += (_, _) => fields.DateTitle.Focus();
-        dialog.AddActions("Save date", () =>
+        const string dueMessage = "This date is now due. Close the editor to dismiss or delete it.";
+        var save = dialog.AddActions("Save date", () =>
         {
             if (fields.ReadReminder() is not { } reminder)
             {
-                dialog.Error("Enter a title and choose a date.");
+                dialog.Error("Enter a title and choose today or a later date.");
                 fields.DateTitle.Focus();
                 return false;
             }
-            Model.SaveReminder(reminder);
-            return true;
+            if (Model.SaveReminder(reminder)) return true;
+            dialog.Error(dueMessage);
+            return false;
         });
+        if (original is not null)
+        {
+            void CheckDue(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+            {
+                if (e.PropertyName == nameof(DailyViewModel.TimerText) && Model.FindReminder(original.Id) is { } current &&
+                    Model.IsDateLocked(current))
+                {
+                    fields.IsEnabled = save.IsEnabled = false;
+                    dialog.Error(dueMessage);
+                    Model.PropertyChanged -= CheckDue;
+                }
+            }
+            Model.PropertyChanged += CheckDue;
+            dialog.Closed += (_, _) => Model.PropertyChanged -= CheckDue;
+        }
         if (owner == Host) Host.ShowDailyDialog(dialog);
         else dialog.ShowDialog();
     }

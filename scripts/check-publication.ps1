@@ -18,6 +18,6 @@ foreach ($peakField in @('websiteUrl', 'releasesUrl')) {
 if ($peakConfig.publisherName -match '[\r\n]' -or $peakConfig.policyVersion -notmatch '^\d+\.\d+$') { throw 'Invalid publisher name or policy version.' }
 foreach ($peakPolicy in @('Privacy.md', 'Terms.md', 'Third-party-notices.md')) {
     $peakText = Get-Content -LiteralPath (Join-Path $PSScriptRoot "../src/UsageNotch.App/Policies/$peakPolicy") -Raw
-    if ($peakText -notmatch ([regex]::Escape('Policy version ' + $peakConfig.policyVersion) + '\b') -or $peakText -match '(?i)polar|refund policy|upcoming freeware|draft terms') { throw "Policy $peakPolicy does not match the freeware release." }
+    if ($peakText -notmatch ([regex]::Escape('Policy version ' + $peakConfig.policyVersion) + '\b') -or $peakText -match '(?i)polar|refund policy|upcoming freeware|draft terms') { throw "Policy $peakPolicy does not match the release." }
 }
-Write-Output 'Public freeware publishing configuration and policy versions are complete.'
+Write-Output 'Public publishing configuration and policy versions are complete.'

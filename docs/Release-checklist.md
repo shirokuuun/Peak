@@ -1,10 +1,10 @@
-# Freeware release checklist
+# Peak release checklist
 
-- Confirm no activation, account, expiry or device limits; sample data requires --demo.
+- Confirm the paid Store listing and bundled text agree. Target PHP 60 / USD 0.94 in Partner Center; do not claim free access or unlimited Store device rights. Sample data requires --demo.
 - Confirm publisher neorangel, support peakforwindows.support@gmail.com, website origin and policy version.
 - Preserve provider consent, preferences/custom-path migration, bounded retention and safe restoration backups.
 - Run Release build/tests; inspect self-contained x64 runtime, bridge, policies and full dependency license texts.
-- Reject secrets, observations, paid configuration and debug artifacts from packages.
+- Reject secrets, observations, obsolete merchant configuration and debug artifacts from packages.
 - Produce versioned installer, portable ZIP, notes, hashes and release metadata.
 - State unsigned status accurately; optionally add trusted timestamped signatures later.
 - Preserve source repository visibility and publish binary-only downloads in Peak-releases.

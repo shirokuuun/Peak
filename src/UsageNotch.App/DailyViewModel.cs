@@ -12,7 +12,6 @@ internal sealed record AgendaItem(DateReminder Reminder, DateOnly Date, bool Mis
     public string Title => Reminder.Title;
     public string When => Date.ToString("ddd, MMM d, yyyy") +
         (Reminder.Time is { } time ? " · " + time.ToString("t") : "") + (Missed ? " · Due" : "");
-    public bool CanDismiss => Reminder.Unread || Date <= DateOnly.FromDateTime(DateTime.Now);
 }
 
 internal sealed class DailyViewModel : ObservableObject, IAsyncDisposable
@@ -93,14 +92,14 @@ internal sealed class DailyViewModel : ObservableObject, IAsyncDisposable
         Raise(nameof(Apps)); Raise(nameof(Notes)); Raise(nameof(SavedReminders)); Raise(nameof(TimerStatus)); Raise(nameof(TimerText));
     }
 
-    public void Start() { Tick(catchingUp: true); _tick.Start(); }
+    public void Start() { Tick(); _tick.Start(); }
 
     public IReadOnlyList<AgendaItem> Agenda()
     {
         var today = Today;
         return _state.Reminders.Select(reminder =>
         {
-            if (reminder.Unread && reminder.LastDelivered is { } delivered)
+            if (PendingDueDay(reminder) is { } delivered)
                 return new AgendaItem(reminder, delivered, true);
             var next = reminder.Repeat == DateRepeat.None && reminder.DismissedThrough is null
                 ? reminder.Date : reminder.NextOnOrAfter(today);
@@ -112,12 +111,20 @@ internal sealed class DailyViewModel : ObservableObject, IAsyncDisposable
     public DateReminder? FindReminder(Guid id) => _state.Reminders.FirstOrDefault(reminder => reminder.Id == id);
     public IReadOnlyList<DateReminder> SavedReminders => _state.Reminders;
 
-    public void SaveReminder(DateReminder reminder)
+    public DateOnly? PendingDueDay(DateReminder reminder) =>
+        reminder.Unread ? reminder.LastDelivered : reminder.LatestDue(Now, Zone);
+
+    public bool IsDateLocked(DateReminder reminder) => PendingDueDay(reminder).HasValue ||
+        reminder.Repeat == DateRepeat.None && reminder.DueAt(reminder.Date, Zone) <= Now;
+
+    public bool SaveReminder(DateReminder reminder)
     {
         var current = FindReminder(reminder.Id);
+        if (current is not null && IsDateLocked(current)) return false;
         if (current is not null && current.Date == reminder.Date && current.Time == reminder.Time && current.Repeat == reminder.Repeat)
             reminder = reminder with { LastDelivered = current.LastDelivered, DismissedThrough = current.DismissedThrough, Unread = current.Unread };
         PutReminder(reminder);
+        return true;
     }
 
     private void PutReminder(DateReminder reminder) => Change(_state with
@@ -179,7 +186,7 @@ internal sealed class DailyViewModel : ObservableObject, IAsyncDisposable
         else Change(state, nameof(UnreadWork));
     }
 
-    public void Tick(bool catchingUp = false)
+    public void Tick()
     {
         if (_disposed || Suspended) return;
         var now = Now;
@@ -195,8 +202,8 @@ internal sealed class DailyViewModel : ObservableObject, IAsyncDisposable
         if (Notifications && !_demo)
         {
             if (timer != previous) _pending.Add(new("Your timer is finished.", DailySection.Timer));
-            if (due.Count > 0 && (catchingUp || due.Count > 1 || due.Any(item => now - item.Reminder.DueAt(item.Day, Zone) > TimeSpan.FromMinutes(1))))
-                _pending.Add(new(due.Count == 1 ? "You have a missed reminder." : $"You have {due.Count} due reminders.", DailySection.Dates));
+            if (due.Count > 1)
+                _pending.Add(new($"You have {due.Count} due reminders.", DailySection.Dates));
             else if (due.Count == 1) _pending.Add(new(due[0].Reminder.Title, DailySection.Dates, due[0].Reminder.Id));
         }
         if (timer != previous || due.Count > 0)
@@ -313,6 +320,7 @@ internal sealed class DailyViewModel : ObservableObject, IAsyncDisposable
             {
                 _changed = true;
                 StorageError = "Peak couldn’t save your changes. Your edits are still open and Peak will retry.";
+                DeliverAlerts(alertCount);
                 break;
             }
         }

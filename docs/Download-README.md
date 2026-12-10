@@ -1,6 +1,6 @@
 # Peak for Windows
 
-Peak is free for personal and workplace use on unlimited devices. No Peak account, payment, activation or expiry. Provider accounts and subscriptions remain separate.
+Peak is a paid app for personal and workplace use. No separate Peak account or activation code is required. Provider accounts and subscriptions remain separate.
 
 Publisher: neorangel
 
@@ -52,4 +52,4 @@ Uninstall the installed version through Windows Settings. The uninstaller safely
 
 An old paid-license file is ignored and never used for access or contacted by this release. Only explicit complete local-data deletion removes it.
 
-Read the complete Terms, Privacy and Third-party-notices documents in Policies. Full dependency license texts are in licenses. Complete unchanged packages can be shared without charging, with all notices intact. Peak's source code is not licensed as open source by these freeware terms.
+Read the complete Terms, Privacy and Third-party-notices documents in Policies. Full dependency license texts are in licenses. Do not redistribute this paid release without the publisher's permission; share the official Store listing instead. Peak's source code is not licensed as open source by these terms of use.

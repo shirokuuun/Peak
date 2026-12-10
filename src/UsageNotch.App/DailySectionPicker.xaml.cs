@@ -83,15 +83,16 @@ public partial class DailySectionPicker : UserControl
         public bool CanMoveUp { get => _up; set => Set(ref _up, value); }
         public bool CanMoveDown { get => _down; set => Set(ref _down, value); }
         public bool DropTarget { get => _dropTarget; set => Set(ref _dropTarget, value); }
-        public string Glyph => SectionGlyph(Section);
+        public string IconName => SectionIcon(Section);
     }
 
-    internal static string SectionGlyph(DailySection section) => section switch
+    internal static string SectionIcon(DailySection section) => section switch
         {
-            DailySection.Music => "\uE8D6",
-            DailySection.Apps => "\uECAA",
-            DailySection.Dates => "\uE787",
-            DailySection.Timer => "\uE916",
-            _ => "\uE70F"
+            DailySection.Music => "music-library",
+            DailySection.Apps => "dashboard",
+            DailySection.Dates => "calendar-date",
+            DailySection.Timer => "timer",
+            DailySection.Basketball => "basketball",
+            _ => "edit"
         };
 }

@@ -6,13 +6,14 @@ using UsageNotch.Core;
 
 namespace UsageNotch.App;
 
-public partial class ColorPickerWindow : Window
+public partial class ColorPickerPanel : System.Windows.Controls.UserControl
 {
     private bool _updating = true;
     public RgbColor SelectedColor { get; private set; }
     public event Action<RgbColor>? ColorChanged;
+    public event Action<bool>? Completed;
 
-    public ColorPickerWindow(string initialColor)
+    public ColorPickerPanel(string initialColor)
     {
         InitializeComponent();
         foreach (var hex in new[] { "#090909", "#FFFFFF", "#FFF2B3", "#F2A8C7", "#AFA4F6", "#3879DE", "#247B62", "#CE573D" })
@@ -97,6 +98,6 @@ public partial class ColorPickerWindow : Window
         RgbReadout.Text = $"RGB {SelectedColor.R}, {SelectedColor.G}, {SelectedColor.B}";
         ContrastNote.Text = (palette.Text == RgbColor.Black ? "Dark" : "Light") + " text · readability adjusted automatically";
     }
-    private void OnUseColor(object sender, RoutedEventArgs e) { if (UseColor.IsEnabled) DialogResult = true; }
-    private void OnCancel(object sender, RoutedEventArgs e) => DialogResult = false;
+    private void OnUseColor(object sender, RoutedEventArgs e) { if (UseColor.IsEnabled) Completed?.Invoke(true); }
+    private void OnCancel(object sender, RoutedEventArgs e) => Completed?.Invoke(false);
 }

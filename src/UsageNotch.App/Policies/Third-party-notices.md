@@ -1,6 +1,6 @@
 # Peak Notices
 
-Policy version 1.1 · October 6, 2026
+Policy version 1.2 · December 9, 2026
 
 ## Independent product
 
@@ -8,9 +8,11 @@ Peak is an independent Windows utility. OpenAI, Codex, Claude, Anthropic, Micros
 
 ## Desktop application components
 
+Peak uses selected artwork and matching sound cues from Jiggicons 200 by Adrian Abelarde for navigation and controls. Its supplied terms permit use in personal and commercial projects and prohibit redistribution as an icon set. [Jiggicons](https://jiggicons.com)
+
 Self-contained Peak builds include Microsoft .NET and Windows Desktop runtime components. The application also uses System.Security.Cryptography.ProtectedData, CommunityToolkit.WinUI.Notifications, and transitive Windows SDK / WinRT components.
 
-Official release packages include the applicable full license texts and generated dependency notices. This page is an overview, not a substitute for the package’s complete notices. Third-party licenses govern their components; Peak’s freeware terms do not replace them.
+Official release packages include the applicable full license texts and generated dependency notices. This page is an overview, not a substitute for the package's complete notices. Third-party licenses govern their components; Peak's terms do not replace them.
 
 - [Microsoft .NET runtime](https://github.com/dotnet/runtime)
 - [Windows Community Toolkit](https://github.com/CommunityToolkit/WindowsCommunityToolkit)

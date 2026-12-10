@@ -29,15 +29,17 @@ internal sealed partial class DailyEditorWindow : Window
         ErrorMessage.Visibility = message.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    public void AddActions(string label, Func<bool>? commit = null)
+    public Button AddActions(string label, Func<bool>? commit = null, bool destructive = false)
     {
-        var cancel = new Button { Content = commit is null ? label : "Cancel", IsCancel = true };
+        var cancel = new Button { Content = commit is null ? label : "Cancel", IsCancel = true, IsDefault = destructive };
         Actions.Children.Add(cancel);
-        if (commit is null) return;
-        var save = new Button { Content = label, IsDefault = true, Margin = new Thickness(8, 0, 0, 0),
+        if (commit is null) return cancel;
+        var save = new Button { Content = label, IsDefault = !destructive, Margin = new Thickness(8, 0, 0, 0),
             Background = Brushes.WhiteSmoke, Foreground = Brushes.Black };
+        if (destructive) save.SetResourceReference(BackgroundProperty, "CriticalBrush");
         save.Click += (_, _) => { if (commit()) DialogResult = true; };
         Actions.Children.Add(save);
+        return save;
     }
 
     public StackPanel AddCard()

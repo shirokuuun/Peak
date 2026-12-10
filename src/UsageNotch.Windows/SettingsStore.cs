@@ -29,6 +29,10 @@ public sealed class SettingsStore
             await using var stream = File.Open(SettingsPath, FileMode.Open, FileAccess.Read, FileShare.Read);
             var settings = await JsonSerializer.DeserializeAsync<AppSettings>(stream, PreferenceOptions, cancellationToken)
                 .ConfigureAwait(false) ?? new AppSettings();
+            // Add the new tab once to existing layouts, preserving order and deliberately empty layouts.
+            if (settings.DailyLayoutVersion == 0 && settings.DailySections is { Length: > 0 } sections &&
+                !sections.Contains(DailySection.Basketball))
+                settings = settings with { DailySections = [.. sections, DailySection.Basketball] };
             return (settings with { Mode = settings.Mode ?? PeakMode.Work }).Normalize();
         }
         catch

@@ -4,19 +4,23 @@ Project location: `D:\Languages\codex\notch`.
 
 This folder contains the editable application, its build tools, finished local builds, Store upload packages, and development experiments. `UsageNotch` is Peak's older internal project name; the source projects still use it.
 
+The new December 9, 2026 Store 1.0.6.0 candidate contains the remodeled development 1.0.7, including embedded settings. The earlier candidates remain withdrawn under `.research/withdrawn-store-1.0.6-visibility` and `.research/withdrawn-store-1.0.6-settings`. Upload the new package from `artifacts/store`, not those archived copies.
+
+The paid-distribution rebuild also preserves the earlier December 9 package under `.research/withdrawn-store-1.0.6-freeware`. The replacement remains 1.0.6.0 and includes paid-app wording and policy bundle 1.2. Product feature inputs, each below 200 characters, are in `artifacts/store/Peak-1.0.6.0-product-features.txt`.
+
 ## Versions retained locally
 
 | Channel | Current | Previous | Location |
 | --- | --- | --- | --- |
 | Development | 1.0.7 experiment | 1.0.6, 1.0.5 | `dist/Peak-1.0.7`, `dist/Peak-1.0.6`, `dist/Peak-1.0.5` |
-| Microsoft Store | 1.0.5 candidate | 1.0.4, 1.0.3 | `dist/store/Peak-1.0.5`, `dist/store/Peak-1.0.4`, `dist/store/Peak-1.0.3` |
-| Store upload files | 1.0.5.0 | 1.0.4.0, 1.0.3.0 | `artifacts/store/*.msix` |
+| Microsoft Store | 1.0.6 candidate; 1.0.5 installed | 1.0.4, 1.0.3 | `dist/store/Peak-1.0.6`, `dist/store/Peak-1.0.5`, earlier builds retained |
+| Store upload files | 1.0.6.0 | 1.0.5.0, 1.0.4.0, 1.0.3.0 | `artifacts/store/*.msix` |
 
 Older development builds through 1.0.4, Store builds through 1.0.2, legacy local package copies and the withdrawn Store 1.0.5 candidate were removed. This removed approximately 8.08 GiB of files. Historical release notes, Git history, source backups, and marketing assets remain. The running development app and retained package checksums were unchanged. No releases were removed from GitHub or Microsoft Store.
 
 Two old compiled inspection-tool caches remain under `.research/UiInspection/bin` and `.research/SetupPreview/bin`: automatic approval review blocked deletion of those caches. They are tool output, not the development builds to launch.
 
-Local cleanup does not advance the Store version. Windows reported a Store-signed 1.0.4.0 installation on November 5, 2026. The new 1.0.5.0 upload candidate contains development 1.0.7; it has not been uploaded or released.
+Local cleanup does not advance the Store version. Windows reported a Store-signed 1.0.5.0 installation on December 9, 2026. The new 1.0.6.0 upload candidate contains the remodeled development 1.0.7; this task has not uploaded or released it.
 
 ## Every top-level folder
 
@@ -51,8 +55,8 @@ Local cleanup does not advance the Store version. Windows reported a Store-signe
 | Location | Purpose |
 | --- | --- |
 | `store/` | Editable manifest, identity and artwork used to build a package. |
-| `dist/store/Peak-1.0.5/` | The new unpacked Store build, containing development 1.0.7: executable, libraries, runtime and bridge. |
-| `artifacts/store/Peak-1.0.5.0-Windows-x64-Store.msix` | The new file to upload to Partner Center. Older 1.0.4.0 and 1.0.3.0 packages are retained. |
+| `dist/store/Peak-1.0.6/` | The new unpacked Store build with the latest remodel: executable, libraries, runtime and bridge. |
+| `artifacts/store/Peak-1.0.6.0-Windows-x64-Store.msix` | The new file to upload to Partner Center. Older 1.0.5.0, 1.0.4.0 and 1.0.3.0 packages are retained. |
 
 The `.sha256` file records a package's checksum. The matching versioned `.json` file records its version, source-development version, identity and packaging-stage location. `package.json` points to the latest prepared package. These upload packages are unsigned; Microsoft certification and signing are separate steps.
 

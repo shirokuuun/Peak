@@ -1,24 +1,26 @@
 # Peak Terms
 
-Policy version 1.1 · October 6, 2026
+Policy version 1.2 · December 9, 2026
 
-## Free personal and workplace use
+## Purchase and use
 
-Peak is freeware, published by **neorangel**. It permits personal and workplace use on unlimited devices, without payment to Peak, a Peak account, activation, or expiry. Provider subscriptions and credits are not included.
+Peak is a paid desktop application published by **neorangel**. You may use an authorized copy for personal or workplace tasks. Microsoft Store purchases and installation rights are subject to Microsoft's applicable Store terms and Usage Rules. The price displayed by the Store at checkout applies. Provider subscriptions and credits are not included.
+
+Peak does not require a separate Peak account or activation code. These terms describe this paid release; they do not revoke permissions already granted for an earlier release under its own terms.
 
 The publisher retains ownership of Peak’s source code. Permission to use the application does not grant an open-source license or permission to modify and redistribute the source. Any separate source agreement governs the code it covers.
 
 ## Redistribution
 
-You may redistribute unchanged official installers and complete portable packages without charging for them, with the original notices and these terms intact. Do not remove dependencies or distribute `Peak.exe` alone.
+This paid release does not grant permission to redistribute Peak installers, portable packages or application binaries. Share the official Microsoft Store listing instead. Redistribution requires the publisher's separate permission, except where applicable law or a component's license permits otherwise.
 
 Resale and modified redistribution are restricted unless the publisher separately authorizes them. Third-party component licenses and rights required by applicable law take precedence for the components or rights they cover. Peak’s terms do not replace those licenses.
 
 ## Compatibility and provider services
 
-Peak is a Windows 10 version 2004 or later / Windows 11 x64 desktop utility. Compatible installed provider tools and your own eligible accounts or subscriptions are required for live features. Provider interfaces and plan entitlements can change.
+Peak is a Windows 10 version 2004 or later / Windows 11 x64 desktop utility. Daily tools do not require an AI provider account. Compatible installed provider tools and your own eligible accounts or subscriptions are required for live Work readings. Provider interfaces and plan entitlements can change. Music controls depend on the media player's Windows media-session support.
 
-Codex supports usage and local task observations. Claude supports usage through compatible reported status-line fields; Claude task or approval monitoring is not included. Multiple provider accounts, ARM64 packages, and Microsoft Store distribution are outside the initial release.
+Codex supports usage and local task observations. Claude supports usage through compatible reported status-line fields; Claude task or approval monitoring is not included. Multiple provider accounts and ARM64 packages are not included in this release.
 
 Peak does not increase quotas, start model turns, or grant or refuse provider approvals. Reports are observations and may become stale or be resolved elsewhere. Missing readings are unknown, not zero. Demo content uses labeled sample data.
 
@@ -26,13 +28,13 @@ Optional screen-capture exclusion depends on Windows and the capture application
 
 ## Updates and support
 
-Updates are manual downloads from the official verified distribution links. Peak does not automatically download or install updates. Use complete packages and exit the running app before replacement.
+Microsoft Store manages updates for the Store edition according to your Store and Windows settings. Other authorized editions use manual downloads from official distribution links. Use complete packages and exit the running app before manual replacement.
 
-Ordinary support is best effort. Free access to a released version does not promise permanent compatibility with third-party services, a particular response time, or indefinite feature development. Applicable legal obligations and rights remain unaffected.
+Ordinary support is best effort. Purchasing a released version does not promise permanent compatibility with third-party services, a particular support response time, or indefinite feature development. Applicable legal obligations and rights remain unaffected.
 
 ## Security and responsibility
 
-The first release may be unsigned. Windows can warn about or block unsigned apps. Checksums help compare a file with a published download; they do not substitute for a trusted signature or establish safety. Follow your organization’s installation policy.
+Microsoft signs Store-distributed packages after certification. An unsigned MSIX prepared for Store submission is an upload artifact, not a trusted public installer. Checksums help compare files; they do not substitute for a trusted signature or establish safety. Follow your organization's installation policy.
 
 Use Peak with appropriate care for your environment. Keep provider credentials private, review integration consent, and check the provider’s own display when a reading or task state matters to your decision.
 

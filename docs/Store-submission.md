@@ -1,5 +1,10 @@
 # Peak Microsoft Store submission
 
+**Current release preparation, December 9, 2026:** Store 1.0.6.0 contains the remodeled development 1.0.7, including settings embedded in the notch. Earlier local candidates remain withdrawn in `.research/withdrawn-store-1.0.6-settings` and `.research/withdrawn-store-1.0.6-visibility`; use the new package linked below. Development stays at 1.0.7.
+
+The paid-distribution rebuild supersedes the earlier December 9 package that still described Peak as free. That package is preserved under `.research/withdrawn-store-1.0.6-freeware`. Use the replacement at the upload path below, with policy bundle 1.2 and paid-app copy. Target prices are configured in Partner Center; they are not set by the MSIX.
+
+
 Reserved name: **Peak - AI Usage Limits & Activity**
 
 Publisher: **neorangel**
@@ -8,21 +13,21 @@ Package identity: `neorangel.Peak-AIUsageLimitsActivity`
 
 Package publisher: `CN=1A8E4068-1357-4BD8-8811-797CDAFAA54F`
 
-## Upload
+## Update package 1.0.6.0
 
-Open the current draft → Packages and upload:
+Prepared December 9, 2026 from development 1.0.7. The installed Store-signed package was checked again and reports 1.0.5.0. This candidate uses the existing identity and publisher with the next Store version, 1.0.6.0. Partner Center submission history was not inspected. Preparing this package does not submit or release it.
 
-`D:\Languages\codex\notch\artifacts\store\Peak-1.0.5.0-Windows-x64-Store.msix`
+Upload: `artifacts/store/Peak-1.0.6.0-Windows-x64-Store.msix`. Store build: `dist/store/Peak-1.0.6`. Both withdrawn local candidates remain archived and must not be uploaded.
 
-The new submission is **1.0.5** (package **1.0.5.0**), containing **development 1.0.7**: hover without Alt, click-to-fade, a 2.5-second wait after the cursor leaves, and only Always / When active presence choices. A Microsoft Store-signed **1.0.4.0** installation was verified on November 5, 2026; this supersedes the older notes that treated 1.0.4 as unsubmitted. The earlier, withdrawn local 1.0.5 candidate was never uploaded and remains archived. This new package has not been uploaded or released. Development stays at **1.0.7**; Store and development versions advance independently. See [Store verification](Store-verification.md).
+Includes Daily tools, Work usage and Codex chats, embedded settings with inline color/provider/policy pages and retained drafts, reminder and visibility fixes, section sounds, drag-to-trash quick apps and original pixel-art basketball. See [Store verification](Store-verification.md) for checks and remaining certification steps.
 
-This x64 package includes the runtime, Claude/task bridge, policy bundle 1.1, licenses, Start-menu assets, notification registration and an optional Windows startup task. It starts with providers and startup disabled. It is intentionally unsigned for Partner Center ingestion. Microsoft signs Store-distributed MSIX packages after certification. Do not offer this unsigned upload as a public website download.
+This x64 package includes the runtime, Claude/task bridge, policy bundle 1.2, licenses, Start-menu assets, notification registration and an optional Windows startup task. It starts with providers and startup disabled. It is intentionally unsigned for Partner Center ingestion. Microsoft signs Store-distributed MSIX packages after certification. Do not offer this unsigned upload as a public website download.
 
 Microsoft's [MSIX submission requirements](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/app-package-requirements) accept individual MSIX packages. The fourth version component is zero. The exact reserved name, package identity, publisher and publisher display name are included in the manifest.
 
 ## Pricing and properties
 
-- Set the base price to **Free**; choose the markets where you want to distribute Peak.
+- Paid app. The publisher's target prices are **PHP 60** in the Philippines and **USD 0.94** in the United States. Set the base price and any market overrides in Partner Center's Pricing and availability page, then review the displayed prices. This package rebuild does not change dashboard pricing. See [Microsoft's pricing guide](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/schedule-pricing-changes).
 - Choose the category that best matches this desktop utility (Utilities & tools, if available).
 - Privacy-policy URL: https://peakforwindows.vercel.app/privacy/
 - Support URL: https://peakforwindows.vercel.app/support/
@@ -34,51 +39,65 @@ Microsoft's [MSIX submission requirements](https://learn.microsoft.com/en-us/win
 
 ### Description
 
-Live readings require compatible Windows provider tools and accounts: Codex CLI with ChatGPT sign-in, or Claude Code CLI with a Claude Pro or Max subscription. Claude reports subscription limits after its first response. Peak does not provide an AI subscription or credits.
+Peak brings music, quick apps, timers, dates, notes and AI work into a compact Windows notch.
 
-Peak puts AI subscription usage and Codex task activity in a compact Windows notch, so you can check your remaining limits without switching away from your work.
+Open one section at a time with the icon navigation. Control compatible Windows media players, view artwork and track progress, and switch between available players. Pin applications for one-click opening. Start a 5, 15 or 30 minute timer, or click the time to customize a template. Save dates with optional times, repeat choices and reminders, and keep quick notes close by.
 
-See reported 5-hour and weekly usage windows, reset countdowns and the freshness of your last reading. Follow Codex task activity and observed requests for attention, with details kept in the provider itself. Missing or stale readings remain clearly labeled rather than being shown as zero usage.
+During playback, the compact Daily notch shows artwork on the left and moving sound bars on the right. Rest your pointer on the notch for 650 ms to open details. Peak stays visible according to its presence and full-screen settings when you switch windows. Click its header to step aside. Choose a floating Dynamic Island or an attached Fixed Notch, customize your sections and appearance, and use the tray menu or reveal shortcut to bring it back.
 
-Choose a floating Dynamic Island or a Fixed Notch with a flat top against the screen edge and rounded lower corners. Hover to open details without holding a key. Click the header to fade Peak and work underneath; it returns after the pointer has stayed away for 2.5 seconds. Customize the color, choose Always or When active, control fullscreen behavior, and bring Peak back immediately with a tray menu or keyboard shortcut. Optional usage and task alerts help you notice the updates you select.
+The Work section shows reported Codex and Claude subscription usage windows, reset countdowns and Codex chat activity. Live AI usage readings require compatible Windows provider tools and accounts, Codex CLI with ChatGPT sign-in or Claude Code CLI with a Claude Pro or Max subscription. Claude reports subscription limits after its first response. Peak does not provide an AI subscription or credits.
 
-Connection setup checks your installed Windows CLIs and reuses compatible existing logins. If a CLI is missing, Peak offers its official installer; provider sign-in happens in the provider's own terminal or browser. Codex hook observations require your separate review and trust in Codex. Peak never approves tools or runs model prompts on your behalf.
+Connection setup checks your installed Windows CLIs and reuses compatible existing logins. If a CLI is missing, Peak offers its official installer. Provider sign-in happens in the provider's terminal or browser. Codex hook observations require your separate review and trust in Codex. Missing or stale readings are labeled. Claude task monitoring is not included.
 
-Peak is free for personal and workplace use, on unlimited devices, with no Peak account, payment, activation or expiry. It has no telemetry. Usage observations and preferences stay on your computer; provider services continue to follow their own terms and privacy practices.
+Daily features work without an AI provider account. Media information and control availability depend on the selected app's Windows media-session support. Timer completion plays a chime when timer and date notifications are enabled.
 
-Try the labeled sample demo from Settings → About & Support without connecting a provider. For live readings, finish provider setup and save your choices. Claude task monitoring is not included.
+Peak is a paid download for personal and workplace use. No separate Peak account or activation code is required. It has no telemetry. Preferences, notes, reminders and usage observations stay on your computer. Provider accounts and subscriptions are purchased separately and follow their own terms and privacy practices.
 
-Before uninstalling, disconnect providers in Peak's Privacy settings and restart their existing sessions. The Store edition retains copied bridges and protected restoration information in your per-user data folder until safely removed. See the included user guide and the support website for details.
+Try labeled sample AI readings from Settings → About & Support without connecting a provider. Before uninstalling, disconnect providers in Privacy settings and restart existing provider sessions. The Store edition retains copied bridges and protected restoration information until safely removed.
 
 Peak is an independent utility and is not affiliated with or endorsed by OpenAI, Anthropic or Microsoft.
 
 ### Short description
 
-Keep AI subscription limits and Codex task activity in view with a compact Windows notch.
+Music, apps, timers, dates, notes and AI usage in a compact Windows notch.
 
 ### Feature bullets
 
-- Reported Codex and Claude subscription usage windows and reset countdowns
-- Codex task activity with observed attention states and freshness indicators
-- Guided Windows CLI connection setup and an automatic Claude usage bridge
-- Dynamic Island or a Fixed Notch with curved screen attachment and smooth opening
-- Hover-to-open and click-to-fade, with a 2.5-second wait after moving away
-- Configurable appearance, visibility, fullscreen behavior and reveal shortcut
-- Optional usage, reset and Codex task notifications
-- Local observations, explicit provider consent and protected restoration information
-- Free personal and workplace use without a Peak account or activation
+Enter each feature as a separate field. Every line below is under 200 characters.
+
+- Music artwork, track progress and controls for compatible Windows players
+- Pinned apps with one-click launch, reordering and drag-to-trash unpinning
+- Three editable timer templates with optional sounds and notifications
+- Date reminders with optional times, repeat choices and alerts
+- Local scratchpad for quick notes
+- Pixel-art basketball with hold-and-release shooting
+- Customizable Daily sections with optional navigation sounds
+- Codex and Claude usage, reset countdowns and Codex chat activity
+- Floating Dynamic Island or attached Fixed Notch with customizable colors
+- Hover to open; click the header to fade Peak and work underneath
+- Settings inside the notch, with drafts retained until Save or Cancel
+- Paid download with local data, no telemetry and no separate Peak account
 
 ### Search terms
 
-AI usage; usage limits; Codex; Claude Code; desktop utility; subscription monitor; Windows notch
+Windows notch; music controls; timer; reminders; quick apps; Codex; Claude
 
 ### What's new
 
-Hover over Peak to open details without holding Alt. Click the header to fade Peak and work underneath. It stays aside while your pointer remains near the covered area and returns after 2.5 continuous seconds away; returning sooner restarts the wait. Presence settings now offer only Always and When active, with Always as the default. Existing On hover preferences move to Always. The reveal shortcut and tray menu bring Peak back immediately.
+Peak now brings everyday tools and Work activity into one Windows notch.
+- Music controls and compact artwork with animated sound bars.
+- Quick apps with one-click launch and drag-to-trash unpinning.
+- Editable 5, 15 and 30 minute timers with a completion chime.
+- Dates with structured time input, recurring reminders, a distinct chime and visible alerts.
+- Notes and customizable icon sections, with optional section sounds.
+- Pixel-art basketball. Press Space to start, then hold and release to shoot.
+- Work for Claude and Codex usage, reset times and Codex chat activity.
+- Improved hover collapse, window-switching visibility and full-screen behavior.
+- Remodeled settings inside the notch, with inline color, provider and policy pages. Unfinished edits remain available after collapsing or switching sections; Save applies them and Cancel discards them.
 
 ### Listing graphics
 
-The prepared listing assets are in `artifacts/store/listing-assets`. The screenshots use sample data. Their captions should say so:
+The prepared listing assets are in `artifacts/store/listing-assets`. The existing screenshots show the previous Work interface with sample data. Capture the current Daily sections before adding screenshots for the new features. Existing sample captions include:
 
 - Usage limits and reset countdowns — sample data.
 - Codex task activity — sample data.
@@ -92,7 +111,7 @@ For the supplied promo, use the [trailer upload guide](Store-trailer.md). Its 19
 
 Peak is a self-contained WPF desktop utility; it requires no administrator privileges, driver or Windows service. The runFullTrust capability is needed to display its tray/desktop overlay, use native window and hotkey APIs, query the user's installed Codex CLI app-server, and connect to local Codex/Claude configuration and observation files after the user opts in. It does not read or save provider credential files, approve provider tools, or issue model prompts.
 
-Codex CLI and Claude Code CLI are external dependencies for live readings and are disclosed at the start of the description. Peak offers only the providers' fixed official installers after the user chooses Install & connect. These tools supply Peak's described core functionality. Users complete sign-in directly with the provider. There is no Peak login, payment or activation.
+Codex CLI and Claude Code CLI are external dependencies for live readings and are disclosed in the description. Peak offers only the providers' fixed official installers after the user chooses Install & connect. These tools supply Peak's Work readings. Daily features can be reviewed without provider accounts. Users complete sign-in directly with the provider. Peak is a paid Store download with no separate Peak login or activation code. Payment is handled by Microsoft Store.
 
 To review the interface without credentials: launch Peak, choose No on any request to keep existing provider choices, open Settings → About & Support → Preview sample demo. Sample readings are labeled DEMO. Provider setup, startup changes, live provider polling and live-data cleanup are disabled in the demo. Use Leave sample demo to return to the normal session. Normal installation never substitutes demo readings for live data.
 
@@ -111,8 +130,8 @@ Reference: [Microsoft Store policies](https://learn.microsoft.com/en-us/windows/
 ## Rebuild
 
 ```powershell
-./scripts/publish.ps1 -PublicRelease -StoreBuild -OutputDirectory dist/store/Peak-1.0.5
-./scripts/package-store.ps1 -Published dist/store/Peak-1.0.5
+./scripts/publish.ps1 -PublicRelease -StoreBuild -OutputDirectory dist/store/Peak-1.0.6
+./scripts/package-store.ps1 -Published dist/store/Peak-1.0.6
 ```
 
 The development version remains in `src/UsageNotch.App/UsageNotch.App.csproj`. Choose the next Store version in `store/AppxManifest.xml` from the actual Partner Center submission history, keeping its fourth component zero. Generating a local package does not count as a Store release. If the same version has not been uploaded, rebuild it with `package-store.ps1 -ReplaceUnsubmitted`; the previous candidate is archived automatically. Once a version has been uploaded, advance the version for a new package as required by Partner Center.

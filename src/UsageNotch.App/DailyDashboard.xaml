@@ -1,6 +1,6 @@
 <UserControl x:Class="UsageNotch.App.DailyDashboard"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:UsageNotch.App" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Foreground="{DynamicResource TextBrush}" FontSize="15">
     <UserControl.Resources>
         <Style x:Key="Module" TargetType="Border">
@@ -88,7 +88,7 @@
                         <Grid x:Name="MusicEmpty" Grid.Row="1" VerticalAlignment="Center">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
                             <Border x:Name="IdleCover" Width="110" Height="110" Visibility="Collapsed" Background="{DynamicResource PanelBrush}" CornerRadius="16" Margin="0,0,20,0">
-                                <TextBlock Text="&#xE8D6;" FontFamily="Segoe MDL2 Assets" FontSize="32" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <local:JiggIcon Symbol="music-library" Width="32" Height="32" TextElement.Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock Text="No media playing" FontWeight="SemiBold"/>
@@ -100,7 +100,7 @@
                             <Grid.ColumnDefinitions><ColumnDefinition x:Name="CoverColumn" Width="94"/><ColumnDefinition/></Grid.ColumnDefinitions>
                             <Border x:Name="CoverFrame" Background="{DynamicResource PanelBrush}" CornerRadius="12" Height="84" Width="84" HorizontalAlignment="Left">
                                 <Grid>
-                                    <TextBlock Text="&#xE8D6;" FontFamily="Segoe MDL2 Assets" FontSize="24" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <local:JiggIcon Symbol="music-library" Width="24" Height="24" TextElement.Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     <Border x:Name="Artwork" CornerRadius="12"/>
                                 </Grid>
                             </Border>
@@ -118,9 +118,9 @@
                                         <TextBlock x:Name="TimeLeft" Style="{StaticResource Secondary}" Typography.NumeralAlignment="Tabular" HorizontalAlignment="Right"/>
                                     </Grid>
                                     <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,3,0,0">
-                                        <Button x:Name="Previous" Content="&#xE892;" FontFamily="Segoe MDL2 Assets" Padding="8,5" Background="Transparent"
-                                                Click="OnPrevious" ToolTip="Previous track" AutomationProperties.Name="Previous track"/>
-                                        <Button x:Name="Play" Content="&#xE768;" FontFamily="Segoe MDL2 Assets" Padding="8,5" Click="OnPlay">
+                                        <Button x:Name="Previous" Padding="8,5" Background="Transparent"
+                                                Click="OnPrevious" ToolTip="Previous track" AutomationProperties.Name="Previous track"><local:JiggIcon Symbol="rewind"/></Button>
+                                        <Button x:Name="Play" Padding="8,5" Click="OnPlay"><Button.Content><local:JiggIcon Symbol="play" x:Name="PlayIcon"/></Button.Content>
                                             <Button.Template><ControlTemplate TargetType="Button">
                                                 <Border x:Name="PlaySurface" Background="{TemplateBinding Background}" CornerRadius="14" Padding="{TemplateBinding Padding}">
                                                     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -131,8 +131,8 @@
                                                 </ControlTemplate.Triggers>
                                             </ControlTemplate></Button.Template>
                                         </Button>
-                                        <Button x:Name="Next" Content="&#xE893;" FontFamily="Segoe MDL2 Assets" Padding="8,5" Background="Transparent"
-                                                Click="OnNext" ToolTip="Next track" AutomationProperties.Name="Next track"/>
+                                        <Button x:Name="Next" Padding="8,5" Background="Transparent"
+                                                Click="OnNext" ToolTip="Next track" AutomationProperties.Name="Next track"><local:JiggIcon Symbol="fast-forward"/></Button>
                                     </StackPanel>
                                 </Grid>
                             </StackPanel>
@@ -140,22 +140,37 @@
                         <TextBlock Grid.Row="2" x:Name="MediaStatus" Style="{StaticResource Secondary}" Visibility="Collapsed"/>
                     </Grid>
                 </Border>
-                <Border x:Name="AppsCard" Style="{StaticResource Module}">
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Top" Text="Apps" Style="{StaticResource Heading}" Margin="0,0,0,7"/>
-                        <TextBlock x:Name="AppStatus" DockPanel.Dock="Bottom" Foreground="{DynamicResource CriticalBrush}" FontSize="14" TextWrapping="Wrap" Visibility="Collapsed"/>
-                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                            <WrapPanel x:Name="AppTiles">
-                                <Button x:Name="AddAppTile" Content="+" Width="37" Height="37" Padding="0" Margin="0,0,6,6" FontSize="19"
-                                        Click="OnApps" AutomationProperties.Name="Add or organize quick apps" ToolTip="Add or organize quick apps"/>
-                            </WrapPanel>
-                        </ScrollViewer>
-                    </DockPanel>
+                <Border x:Name="AppsCard" Style="{StaticResource Module}" PreviewMouseMove="OnAppDragMove"
+                        PreviewMouseLeftButtonUp="OnAppDragRelease" LostMouseCapture="OnAppCaptureLost"
+                        PreviewKeyDown="OnAppDragKey" IsVisibleChanged="OnAppsVisibleChanged">
+                    <Grid x:Name="AppsLayer">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,7">
+                                <Border DockPanel.Dock="Right" x:Name="AppTrash" Width="32" Height="30" CornerRadius="9"
+                                        Background="{DynamicResource TrackBrush}" RenderTransformOrigin=".5,.5"
+                                        ToolTip="Drag an app here to unpin it" AutomationProperties.Name="Unpin drop target">
+                                    <Border.RenderTransform><ScaleTransform/></Border.RenderTransform>
+                                    <local:JiggIcon x:Name="TrashIcon" Symbol="delete"/>
+                                </Border>
+                                <TextBlock Text="Apps" Style="{StaticResource Heading}"/>
+                            </DockPanel>
+                            <TextBlock x:Name="AppStatus" DockPanel.Dock="Bottom" Foreground="{DynamicResource CriticalBrush}" FontSize="14" TextWrapping="Wrap" Visibility="Collapsed"/>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <WrapPanel x:Name="AppTiles">
+                                    <Button x:Name="AddAppTile" Width="37" Height="37" Padding="0" Margin="0,0,6,6" FontSize="19"
+                                            Click="OnApps" AutomationProperties.Name="Add or organize quick apps" ToolTip="Add or organize quick apps"><local:JiggIcon Symbol="add"/></Button>
+                                </WrapPanel>
+                            </ScrollViewer>
+                        </DockPanel>
+                        <Canvas IsHitTestVisible="False" ClipToBounds="True">
+                            <local:AppDragPreview x:Name="DraggedApp" Visibility="Collapsed"/>
+                        </Canvas>
+                    </Grid>
                 </Border>
                 <Border x:Name="DatesCard" Style="{StaticResource Module}">
                     <DockPanel>
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,7">
-                            <Button DockPanel.Dock="Right" Content="+" Click="OnAddDate" Style="{StaticResource SmallButton}" AutomationProperties.Name="Add a date"/>
+                            <Button DockPanel.Dock="Right" Click="OnAddDate" Style="{StaticResource SmallButton}" AutomationProperties.Name="Add a date"><local:JiggIcon Symbol="add"/></Button>
                             <TextBlock Text="Dates" Style="{StaticResource Heading}"/>
                         </DockPanel>
                         <Button DockPanel.Dock="Bottom" Content="Manage dates" HorizontalAlignment="Left" Style="{StaticResource SmallButton}" Margin="0,6,0,0" Click="OnManageDates"/>
@@ -171,8 +186,8 @@
                         <TextBlock Text="Timer" Style="{StaticResource Heading}"/>
                         <Grid Grid.Row="1">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition/><ColumnDefinition Width="30"/></Grid.ColumnDefinitions>
-                            <Button Content="&#xE76B;" FontFamily="Segoe MDL2 Assets" FontSize="15" Height="32" Padding="0" Background="Transparent"
-                                    Click="OnPreviousTemplate" ToolTip="Previous timer template" AutomationProperties.Name="Previous timer template"/>
+                            <Button FontSize="15" Height="32" Padding="0" Background="Transparent"
+                                    Click="OnPreviousTemplate" ToolTip="Previous timer template" AutomationProperties.Name="Previous timer template"><local:JiggIcon Symbol="chevron-down" Rotation="90"/></Button>
                             <Button Grid.Column="1" x:Name="TimeButton" Padding="0" Background="Transparent" Click="OnEditTime"
                                     ToolTip="Click to edit this timer template" AutomationProperties.Name="Edit timer duration" HorizontalContentAlignment="Stretch">
                                 <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
@@ -183,8 +198,8 @@
                                      FontWeight="SemiBold" TextAlignment="Center" Background="{DynamicResource PanelBrush}" MaxLength="10"
                                      ToolTip="Enter minutes or minutes:seconds" AutomationProperties.Name="Timer duration in minutes or minutes and seconds"
                                      PreviewKeyDown="OnTimeInputKey"/>
-                            <Button Grid.Column="2" Content="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="15" Height="32" Padding="0" Background="Transparent"
-                                    Click="OnNextTemplate" ToolTip="Next timer template" AutomationProperties.Name="Next timer template"/>
+                            <Button Grid.Column="2" FontSize="15" Height="32" Padding="0" Background="Transparent"
+                                    Click="OnNextTemplate" ToolTip="Next timer template" AutomationProperties.Name="Next timer template"><local:JiggIcon Symbol="chevron-down" Rotation="-90"/></Button>
                         </Grid>
                         <TextBlock Grid.Row="2" x:Name="TimerHint" HorizontalAlignment="Center" Style="{StaticResource Secondary}" Margin="0,0,0,4"/>
                         <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Center">
@@ -192,6 +207,9 @@
                             <Button x:Name="ResetTimerButton" Content="Reset" Margin="6,0,0,0" Padding="10,5" FontSize="14" Click="OnResetTimer"/>
                         </StackPanel>
                     </Grid>
+                </Border>
+                <Border x:Name="BasketballCard" Style="{StaticResource Module}">
+                    <local:BasketballPanel x:Name="Basketball"/>
                 </Border>
                 <Border x:Name="NotesCard" Style="{StaticResource Module}">
                     <DockPanel>

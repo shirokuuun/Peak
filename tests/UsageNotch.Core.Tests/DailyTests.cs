@@ -156,6 +156,18 @@ public sealed class DailyTests
         Assert.Equal(contents, await File.ReadAllTextAsync(store.DailyPath));
     }
 
+    [Fact]
+    public async Task OlderLayoutsGainBasketballAndUsersCanHideIt()
+    {
+        using var temp = new TemporaryDirectory();
+        var store = new SettingsStore(temp.Path);
+        await File.WriteAllTextAsync(store.SettingsPath, """{"dailySectionOrder":"Notes,Music"}""");
+        var migrated = await store.LoadAsync();
+        Assert.Equal([DailySection.Notes, DailySection.Music, DailySection.Basketball], migrated.DailySections);
+        await store.SaveAsync(migrated with { DailySections = [DailySection.Notes, DailySection.Music] });
+        Assert.Equal([DailySection.Notes, DailySection.Music], (await store.LoadAsync()).DailySections);
+    }
+
     private sealed class TemporaryDirectory : IDisposable
     {
         public string Path { get; } = Directory.CreateTempSubdirectory("peak-daily-tests-").FullName;

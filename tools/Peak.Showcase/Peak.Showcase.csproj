@@ -6,7 +6,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <PeakAssemblyRoot Condition="'$(PeakAssemblyRoot)' == ''">../../dist/store/Peak-1.0.4</PeakAssemblyRoot>
+    <PeakAssemblyRoot Condition="'$(PeakAssemblyRoot)' == ''">../../dist/Peak-1.0.7</PeakAssemblyRoot>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="Peak"><HintPath>$(PeakAssemblyRoot)/Peak.dll</HintPath></Reference>

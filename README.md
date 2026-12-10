@@ -1,6 +1,6 @@
 # Peak
 
-A local Windows 10/11 notch with Daily tools and a Work view for AI subscription usage and Codex chat activity. Built with C#/.NET 10 and WPF. Peak is freeware with no activation, account, expiry, or telemetry. A rounded island rests at 360 × 42 DIPs and opens into one continuous shape. Dark, Light, System, and Custom themes are available.
+A local Windows 10/11 notch with Daily tools and a Work view for AI subscription usage and Codex chat activity. Built with C#/.NET 10 and WPF. Peak is a paid app with no separate Peak account, activation code, or telemetry. A rounded island rests at 360 × 42 DIPs and opens into one continuous shape. Dark, Light, System, and Custom themes are available.
 
 ## Features
 
@@ -11,7 +11,7 @@ A local Windows 10/11 notch with Daily tools and a Work view for AI subscription
 - **Codex task activity:** ongoing work from the desktop app and VS Code, observed requests for attention, completion and interruption states.
 - **Smooth opening and hover behavior:** hover for details, click the header to fade, and return after 2.5 seconds away.
 - Peak uses Myriad Pro from the Desktop fonts folder or the Windows font installation, with bundled Inter as a fallback. Dark, Light, System and Custom colors are available.
-- **Local controls:** optional notifications, a reveal shortcut, provider consent and privacy settings. Peak is free and has no telemetry.
+- **Local controls:** optional notifications, a reveal shortcut, provider consent and privacy settings. Peak is a paid download and has no telemetry.
 
 ![Fixed Notch with curved screen attachment — sample data](docs/images/Peak-1.0.6.png)
 
@@ -19,7 +19,7 @@ A local Windows 10/11 notch with Daily tools and a Work view for AI subscription
 
 Development 1.0.7 adds Daily mode. New installations start in Daily, while existing preferences open Work on upgrade. Hover to open Peak, or click its header to fade it and work underneath. It returns after 2.5 seconds away from the covered area. Both Dynamic Island and Fixed Notch use this behavior.
 
-Development and Microsoft Store versions advance independently. The prepared Store **1.0.5** candidate (package **1.0.5.0**) contains the earlier hover experiment from development **1.0.7** and predates Daily mode. It has not been submitted or certified. See [version history](docs/Versions.md), [Store verification](docs/Store-verification.md) and [Store submission](docs/Store-submission.md).
+Development and Microsoft Store versions advance independently. The new Store **1.0.6** candidate (package **1.0.6.0**) contains the remodeled development **1.0.7**, including Daily tools, Basketball and settings inside the notch. It follows the installed Store-signed 1.0.5.0 and is prepared for upload; it has not been submitted or certified. Development remains **1.0.7**. See [version history](docs/Versions.md), [Store verification](docs/Store-verification.md) and [Store submission](docs/Store-submission.md).
 
 Exit any running Peak instance, then double-click **Launch Peak.cmd** or `dist/Peak-1.0.7/Peak.exe`. The published build includes its .NET runtime. Windows 10 version 2004 or later and Windows 11, x64, are supported by this build. See the [folder guide](docs/Folder-guide.md) for the source, builds, packages and temporary files in this workspace.
 
@@ -28,7 +28,7 @@ Exit any running Peak instance, then double-click **Launch Peak.cmd** or `dist/P
 - Confirmed task activity widens the island automatically while keeping hover and click available. It shows the selected chat, current activity, elapsed time when its start was observed, and a count of other confirmed active chats. Review requests take priority and appear amber. Confirmed running tasks have an animated activity line. Unconfirmed local-log updates stay in the Tasks view and do not widen the idle pill or show a second activity row. Completion/interruption appears briefly before the idle island returns. A pinned details panel stays open. Windows' animation preference is respected.
 - Escape or × collapses the panel.
 - **Ctrl+Alt+U** or tray → **Show details** recovers a hidden, faded, or click-through notch. Settings → Shortcuts also offers Ctrl+Alt+P and Ctrl+Shift+Space; shortcut conflicts are reported after saving.
-- Tray → **Settings** opens a neutral dark window with sidebar sections, rounded cards, segmented choices, and a live notch preview. Appearance, Providers, Alerts, Shortcuts, and System keep their controls together. Preferences apply with **Save changes**; color previews and connection actions have their own behavior described below.
+- The settings icon or tray → **Settings** opens settings inside the notch, with a compact sidebar. Color selection, provider setup, policy pages and confirmations stay inline. Collapsing or switching sections retains unfinished edits. **Save changes** applies them; **Cancel** discards them. Provider connection actions apply immediately as described in their pages.
 - **Presence** offers Always (the default) and When active (confirmed work or brief completion). Reported review requests can remain until cleared, appear for 10–300 seconds, or return for 8 seconds each minute after that initial period. Reports expire after five minutes without an update. Full-screen apps have separate Alerts only, Stay hidden, and Stay visible choices; a manual reveal pins readable details over any of these modes. Existing full-screen preferences migrate automatically.
 - **Out of the way** sets the opacity after clicking to fade, with Instant, Quick, or Soft transitions. Clicks pass through while Peak stays aside, including during reported approvals and questions. Buttons inside the details panel keep their normal actions. The reveal shortcut or tray → Show details brings Peak back immediately. Windows' animation preference is respected.
 - **Hide the notch from screen sharing** is optional and defaults off. It uses [Windows capture exclusion](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowdisplayaffinity) for supported capture tools; recording applications can handle capture differently. Peak reports when Windows rejects the setting.
@@ -86,7 +86,7 @@ Peak preserves this legacy data location, observer identifiers, and single-insta
 - `codex-tasks/*.jsonl`: sanitized local Codex lifecycle observations; bounded recent tails are read for display.
 - `task-bridge/`: the local observer executable installed by Connect task activity. No credentials are stored there.
 - `startup-error.txt`: startup timestamp and fault category only; expires after seven days during maintenance.
-- Legacy `license.dat`: ignored by freeware; preserved until explicit complete local-data deletion.
+- Legacy `license.dat`: ignored by this release; preserved until explicit complete local-data deletion.
 - `integrations.json`: local provider configuration paths for reliable disconnection/uninstall.
 
 Provider CLI processes can make authenticated requests to their provider. Peak has no remote usage backend, telemetry, cookies, payment integration or unofficial provider web endpoint integration. Notification preferences default off. First readings are seeded silently; subsequent threshold crossings are deduplicated per account/window/cycle. Reset notifications require a later provider timestamp and lower usage after the previous reset time, rather than timer expiry alone.
@@ -110,9 +110,9 @@ Developer inspection: start the executable with `--inspect` to keep it visible o
 
 `--demo --demo-cycle` repeats idle, working, review and finished sample states for checking the island animations without contacting providers. Task progress is an activity indicator; the current task sources do not report a completion percentage. Elapsed time includes waiting, and an unobserved start is shown as observation age instead.
 
-## Freeware and privacy
+## Purchase and privacy
 
-Peak is free for personal and workplace use on unlimited devices. No Peak account, payment, activation or expiry. Normal startup uses the providers you enable; sample data requires selecting Preview sample demo in About & Support or starting with `--demo`. Provider subscriptions are separate. Source ownership is retained; freeware redistribution terms apply to complete unchanged official packages.
+Peak is a paid download for personal and workplace use. No separate Peak account or activation code is required. Normal startup uses the providers you enable; sample data requires selecting Preview sample demo in About & Support or starting with `--demo`. Provider subscriptions are separate. Source ownership is retained; paid-release distribution terms apply to complete unchanged official packages.
 
 Publisher: **neorangel**. Support: **peakforwindows.support@gmail.com**. Website: https://peakforwindows.vercel.app. Public binaries: https://github.com/shirokuuun/Peak-releases/releases. The application source repository stays private.
 
@@ -120,7 +120,7 @@ Settings → **About & Support** shows the version, contact, downloads and polic
 
 Public contact details are in `src/UsageNotch.App/publishing.json`. Blank details are allowed for development and do not restrict monitoring, but block public packaging. Old paid-license data is ignored, remains until explicit complete local deletion, and triggers no merchant requests. There is no payment integration in the build.
 
-See [public release instructions](docs/Public-release.md), [release checklist](docs/Release-checklist.md), and the user guide in [Download-README](docs/Download-README.md). Installer and portable packages include the runtime, bridge, complete notices and matching policy version 1.1. Updates to those editions are manual. The website release is explicitly unsigned and the download page explains Windows warnings.
+See [public release instructions](docs/Public-release.md), [release checklist](docs/Release-checklist.md), and the user guide in [Download-README](docs/Download-README.md). Installer and portable packages include the runtime, bridge, complete notices and matching policy version 1.2. Updates to those editions are manual. The website release is explicitly unsigned and the download page explains Windows warnings.
 
 ## Microsoft Store package
 
@@ -152,11 +152,11 @@ flowchart LR
 
 ## Verification and limits
 
-The release verification runs provider, privacy and freeware tests. These cover quota mapping and freshness, notification deduplication, Claude bridge setup/privacy, task observer sanitization, concurrent approvals, new-turn/late-event ordering, request expiration, local question detection and matching answers without hooks, sanitized question-cache round trips, local-session watcher updates, question/hook reconciliation, local-log limitations, catalog naming, hook install/remove preservation, the real Windows observer command with spaces and Unicode, island task priority and stability, unconfirmed activity staying compact, completion/expiry transitions, observed start timestamps, palette contrast, presence modes, reminder timing, full-screen priorities, pointer fading, recovery, legacy preference migration, preference serialization, and compact 5-hour selection without a weekly fallback. Native UI checks cover startup, expansion, hotkey recovery, settings, and the task preview. Real quota and hook observations must also be compared with Codex after secure login and hook trust; live Claude quotas require a CLI update.
+The release verification runs provider, privacy and release tests. These cover quota mapping and freshness, notification deduplication, Claude bridge setup/privacy, task observer sanitization, concurrent approvals, new-turn/late-event ordering, request expiration, local question detection and matching answers without hooks, sanitized question-cache round trips, local-session watcher updates, question/hook reconciliation, local-log limitations, catalog naming, hook install/remove preservation, the real Windows observer command with spaces and Unicode, island task priority and stability, unconfirmed activity staying compact, completion/expiry transitions, observed start timestamps, palette contrast, presence modes, reminder timing, full-screen priorities, pointer fading, recovery, legacy preference migration, preference serialization, and compact 5-hour selection without a weekly fallback. Native UI checks cover startup, expansion, hotkey recovery, settings, and the task preview. Real quota and hook observations must also be compared with Codex after secure login and hook trust; live Claude quotas require a CLI update.
 
 Transparent WPF windows, hotkey conflicts, mixed-DPI monitors, monitor hot-plugging, sleep/lock, and Windows notification suppression need further testing on additional machines. The app positions in physical pixels and reacts to DPI/display changes; an unavailable chosen monitor falls back to primary. The default top gap is 12 WPF pixels, scaled to the monitor's DPI and measured from the work area's top edge, respecting a top-docked taskbar. **Gap from top** in Settings remains adjustable from 0 to 200. The gap stays fixed while the notch expands downward. The refresh loop is single-flight with a 30-second total timeout and bounded failure backoff. Polling pauses during sleep/lock and refreshes on resume/unlock. Clock display is UTC-based and rendered in local time; it does not decrement saved timestamps or invent quota resets.
 
-The website freeware release is unsigned. Per-user installation and an optional signing pipeline are implemented. A Microsoft Store MSIX candidate is prepared; certification, clean-machine testing and public Store availability remain outstanding. A trusted publisher certificate for direct downloads, ARM64 builds, long-term charts, multiple accounts, and more providers remain follow-up work. Website editions have no automatic update download; approved Store editions use Microsoft Store updates. Windows toasts use the small Community Toolkit desktop compatibility package; Microsoft now recommends Windows App SDK notifications for new apps, which is a packaging/runtime tradeoff to revisit before wider distribution.
+The earlier website release is unsigned. Per-user installation and an optional signing pipeline are implemented. A Microsoft Store MSIX candidate is prepared; certification, clean-machine testing and public Store availability remain outstanding. A trusted publisher certificate for direct downloads, ARM64 builds, long-term charts, multiple accounts, and more providers remain follow-up work. Website editions have no automatic update download; approved Store editions use Microsoft Store updates. Windows toasts use the small Community Toolkit desktop compatibility package; Microsoft now recommends Windows App SDK notifications for new apps, which is a packaging/runtime tradeoff to revisit before wider distribution.
 
 ## Provider references (checked September 30, 2026)
 

@@ -76,7 +76,9 @@ if (Test-Path -LiteralPath $peakPackage) {
 $peakStage = Join-Path $peakRoot ('.research/store-staging-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $peakStage | Out-Null
 Copy-Item -Path (Join-Path $peakPublished '*') -Destination $peakStage -Recurse
-Copy-Item -LiteralPath (Join-Path $peakRoot 'store/Assets') -Destination $peakStage -Recurse
+$peakStageAssets = Join-Path $peakStage 'Assets'
+New-Item -ItemType Directory -Path $peakStageAssets -Force | Out-Null
+Copy-Item -Path (Join-Path $peakRoot 'store/Assets/*') -Destination $peakStageAssets -Recurse -Force
 $peakIdentity = Get-Content -LiteralPath (Join-Path $peakRoot 'store/identity.json') -Raw | ConvertFrom-Json
 $peakManifest.Package.Identity.Name = $peakIdentity.name
 $peakManifest.Package.Identity.Publisher = $peakIdentity.publisher

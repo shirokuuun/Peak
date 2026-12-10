@@ -88,27 +88,29 @@ public sealed class WindowPlatformService : IDisposable
         _clickThrough = enabled;
     }
 
-    public (bool Fullscreen, bool Overlaps) ForegroundCoverage(string monitor, System.Windows.Rect surface)
+    public bool IsForegroundFullscreenOnSelectedMonitor(string monitor)
     {
         var foreground = GetForegroundWindow();
         if (_handle == IntPtr.Zero || foreground == IntPtr.Zero || foreground == _handle || foreground == GetShellWindow())
-            return default;
+            return false;
         GetWindowThreadProcessId(foreground, out var processId);
-        if (processId == Environment.ProcessId || IsIconic(foreground) || !IsWindowVisible(foreground)) return default;
+        if (processId == Environment.ProcessId || IsIconic(foreground) || !IsWindowVisible(foreground)) return false;
         var className = new System.Text.StringBuilder(256);
         GetClassName(foreground, className, className.Capacity);
-        if (className.ToString() is "WorkerW" or "Progman" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd") return default;
-        // Use the visible frame, excluding the invisible resize border around ordinary windows.
-        if (DwmGetWindowAttribute(foreground, 9, out var frame, Marshal.SizeOf<Rect>()) != 0 &&
-            !GetWindowRect(foreground, out frame)) return default;
-        if (!GetWindowRect(_handle, out var host) || Screen(monitor) is not { } screen) return default;
-        var monitorBounds = screen.Bounds;
-        var fullscreen = frame.Left <= monitorBounds.Left && frame.Top <= monitorBounds.Top &&
-            frame.Right >= monitorBounds.Right && frame.Bottom >= monitorBounds.Bottom;
-        var scale = GetDpiForWindow(_handle) / 96d;
-        var overlaps = frame.Right > host.Left + surface.Left * scale && frame.Left < host.Left + surface.Right * scale &&
-            frame.Bottom > host.Top + surface.Top * scale && frame.Top < host.Top + surface.Bottom * scale;
-        return (fullscreen, overlaps);
+        if (className.ToString() is "WorkerW" or "Progman" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd") return false;
+        return Screen(monitor) is { } screen && ClientCoversMonitor(foreground, screen.Bounds);
+    }
+
+    private static bool ClientCoversMonitor(IntPtr window, System.Drawing.Rectangle monitorBounds)
+    {
+        // Some games keep WS_CAPTION in full screen. Measure the drawable client area,
+        // which excludes the actual title bar and resize borders of a normal maximized window.
+        if (!GetClientRect(window, out var client)) return false;
+        var topLeft = new CursorPoint { X = client.Left, Y = client.Top };
+        var bottomRight = new CursorPoint { X = client.Right, Y = client.Bottom };
+        if (!ClientToScreen(window, ref topLeft) || !ClientToScreen(window, ref bottomRight)) return false;
+        return topLeft.X <= monitorBounds.Left && topLeft.Y <= monitorBounds.Top &&
+            bottomRight.X >= monitorBounds.Right && bottomRight.Y >= monitorBounds.Bottom;
     }
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -137,7 +139,8 @@ public sealed class WindowPlatformService : IDisposable
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
     [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr hwnd);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
-    [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hwnd, uint attribute, out Rect value, int size);
+    [DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr hwnd, out Rect rect);
+    [DllImport("user32.dll")] private static extern bool ClientToScreen(IntPtr hwnd, ref CursorPoint point);
     [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out Rect rect);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd, System.Text.StringBuilder name, int maximum);
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr(IntPtr hwnd, int index);

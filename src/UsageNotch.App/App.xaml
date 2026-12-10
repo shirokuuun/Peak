@@ -4,6 +4,19 @@
              xmlns:local="clr-namespace:UsageNotch.App"
              ShutdownMode="OnExplicitShutdown">
     <Application.Resources>
+        <ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary Source="Assets/Jiggicons.xaml"/>
+        </ResourceDictionary.MergedDictionaries>
+        <!-- Original basketball navigation glyph, in the same 24-unit grid as the section icons. -->
+        <DrawingBrush x:Key="Jigg.basketball.outline" Viewbox="0,0,24,24" ViewboxUnits="Absolute">
+            <DrawingBrush.Drawing><GeometryDrawing Pen="{StaticResource JiggOutlinePen}"
+                Geometry="M12,3 A9,9 0 1 1 11.99,3 Z M3,12 H21 M12,3 V21 M5,6 Q12,10 19,6 M5,18 Q12,14 19,18"/></DrawingBrush.Drawing>
+        </DrawingBrush>
+        <DrawingBrush x:Key="Jigg.basketball.solid" Viewbox="0,0,24,24" ViewboxUnits="Absolute">
+            <DrawingBrush.Drawing><GeometryDrawing Brush="Black"
+                Geometry="M11,2.7 Q7,3 5.8,5 Q8,7 11,7.3 Z M13,2.7 Q17,3 18.2,5 Q16,7 13,7.3 Z M4.4,6.5 Q2.8,8.5 2.6,11 H11 V9.2 Q7,9 4.4,6.5 Z M19.6,6.5 Q21.2,8.5 21.4,11 H13 V9.2 Q17,9 19.6,6.5 Z M2.6,13 H11 V14.8 Q7,15 4.4,17.5 Q2.7,15.5 2.6,13 Z M21.4,13 H13 V14.8 Q17,15 19.6,17.5 Q21.3,15.5 21.4,13 Z M11,21.3 Q7,21 5.8,19 Q8,17 11,16.7 Z M13,21.3 Q17,21 18.2,19 Q16,17 13,16.7 Z"/></DrawingBrush.Drawing>
+        </DrawingBrush>
         <x:Static x:Key="PeakFont" Member="local:App.TextFont"/>
         <Style x:Key="PeakWindowStyle" TargetType="Window">
             <Setter Property="FontFamily" Value="{StaticResource PeakFont}"/>
@@ -50,5 +63,6 @@
         <Style TargetType="CheckBox">
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         </Style>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

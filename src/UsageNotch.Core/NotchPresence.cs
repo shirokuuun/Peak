@@ -6,11 +6,10 @@ public static class NotchPresence
 {
     public static NotchPresentation Evaluate(AppSettings settings, TaskActivitySummary activity, DateTimeOffset now,
         bool pointerOver, bool fullscreen, bool pinned = false, bool manuallyHidden = false, bool steppedAside = false,
-        bool dailyActive = false, bool dailyAlert = false, bool covered = false)
+        bool dailyActive = false, bool dailyAlert = false)
     {
         if (manuallyHidden) return new(false, 1, settings.ClickThrough);
         if (pinned && !steppedAside) return new(true, 1, false);
-        if (covered) return new(false, 0, true);
         var age = Math.Max(0, (now - (activity.Task?.ObservedAt ?? now)).TotalSeconds);
         var attention = activity.Kind == IslandActivityKind.Attention && activity.Task is not null && age <= 300 &&
             (settings.AttentionMode switch

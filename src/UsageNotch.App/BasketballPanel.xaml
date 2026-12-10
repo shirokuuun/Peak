@@ -1,0 +1,34 @@
+<UserControl x:Class="UsageNotch.App.BasketballPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:UsageNotch.App" Focusable="True"
+    AutomationProperties.Name="Basketball court"
+    AutomationProperties.HelpText="Press Space to start. Hold Space to wind up, then release to shoot."
+    PreviewKeyDown="OnGameKeyDown" PreviewKeyUp="OnGameKeyUp" MouseLeftButtonDown="OnCourtClick">
+    <Grid Background="{DynamicResource SurfaceBrush}">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <DockPanel Margin="1,0,1,5">
+            <TextBlock DockPanel.Dock="Right" x:Name="Score" Text="0 / 0" Foreground="{DynamicResource MutedBrush}" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" ToolTip="Baskets / shots"/>
+            <TextBlock Text="Basketball" FontSize="18" FontWeight="Bold"/>
+        </DockPanel>
+        <Grid Grid.Row="1">
+            <Viewbox Stretch="Uniform">
+                <local:BasketballScene x:Name="Scene" Width="320" Height="128" ClipToBounds="True" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+            </Viewbox>
+            <Border x:Name="StartPrompt" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    IsHitTestVisible="False" Background="#E5232731" CornerRadius="6" Padding="14,6">
+                <TextBlock Text="Press space to start" Foreground="White" FontSize="18" FontWeight="Bold"/>
+            </Border>
+        </Grid>
+        <DockPanel x:Name="Controls" Grid.Row="2" Margin="1,6,1,0" Visibility="Hidden">
+            <Border x:Name="SpaceKey" DockPanel.Dock="Left" Background="{DynamicResource TrackBrush}" CornerRadius="4" Padding="7,1" Margin="0,0,7,0">
+                <TextBlock Text="Space" FontSize="13" FontWeight="Bold"/>
+            </Border>
+            <Grid x:Name="PowerTrack" DockPanel.Dock="Right" Width="70" Height="5" Margin="6,0,0,0" VerticalAlignment="Center">
+                <Border Background="{DynamicResource TrackBrush}" CornerRadius="2"/>
+                <Border x:Name="Power" Width="0" Background="#FFC175" CornerRadius="2" HorizontalAlignment="Left"/>
+            </Grid>
+            <TextBlock x:Name="Hint" VerticalAlignment="Center" FontSize="14" Foreground="{DynamicResource TextBrush}"/>
+        </DockPanel>
+    </Grid>
+</UserControl>
